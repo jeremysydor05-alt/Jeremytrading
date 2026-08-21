@@ -1,0 +1,60 @@
+
+==============================================================================
+MNQ: the one-candle trade after a break (3,926 intervals)
+==============================================================================
+  Round-trip cost charged: 1.35 pts (5.4 ticks)
+
+  BEST INTERVALS by 1-candle NET expectancy (in-sample)
+          interval     n   gross     NET   win%  1st body  best of 5 | OOS gross  OOS NET
+  08:32+06min  1248    1.10   -0.25  51.8%      1.10      10.17 |     -0.21    -1.56
+  08:41+16min  1247    1.00   -0.35  53.2%      1.00       9.46 |      1.12    -0.23
+  08:37+06min  1249    1.00   -0.35  50.4%      1.00      10.28 |     -0.71    -2.06
+  08:44+09min  1249    1.00   -0.35  50.6%      1.00       9.31 |      1.23    -0.12
+  08:35+08min  1248    0.98   -0.37  50.2%      0.98       9.97 |     -0.84    -2.19
+  08:41+17min  1247    0.98   -0.37  52.1%      0.98       9.36 |      0.29    -1.06
+  08:41+12min  1249    0.98   -0.37  50.8%      0.98       9.36 |      1.28    -0.07
+  08:35+06min  1248    0.97   -0.38  49.9%      0.97      10.14 |      0.21    -1.14
+  08:45+12min  1248    0.97   -0.38  52.3%      0.97       9.41 |      1.30    -0.05
+  08:36+05min  1249    0.96   -0.39  50.7%      0.96      10.31 |      0.54    -0.81
+
+  HOW LONG IS 'ONE LONG CANDLE'? (mean pts, in-sample)
+    first candle body          0.20 pts  (  0.8 ticks)
+    largest of the next 5      6.96 pts  ( 27.8 ticks)
+    cost to trade it           1.35 pts  (  5.4 ticks)
+
+  HOLD LENGTH, averaged over ALL 3,926 intervals
+    hold   gross     NET   win% | OOS gross  OOS NET
+     1cd   0.196  -1.154  48.0% |     0.032   -1.318
+     2cd   0.091  -1.259  48.8% |     0.031   -1.319
+     3cd  -0.017  -1.367  48.3% |     0.097   -1.253
+     5cd  -0.048  -1.398  49.0% |    -0.141   -1.491
+
+==============================================================================
+MES: the one-candle trade after a break (3,926 intervals)
+==============================================================================
+  Round-trip cost charged: 1.35 pts (5.4 ticks)
+
+  BEST INTERVALS by 1-candle NET expectancy (in-sample)
+          interval     n   gross     NET   win%  1st body  best of 5 | OOS gross  OOS NET
+  08:34+09min  1249    0.25   -1.10  49.6%      0.25       2.21 |      0.02    -1.33
+  08:33+10min  1249    0.24   -1.11  49.1%      0.24       2.23 |      0.03    -1.32
+  08:58+12min  1248    0.24   -1.11  46.8%      0.24       2.01 |      0.04    -1.31
+  08:32+13min  1249    0.23   -1.12  49.5%      0.23       2.19 |      0.05    -1.30
+  08:58+13min  1248    0.23   -1.12  46.5%      0.23       1.97 |     -0.05    -1.40
+  08:32+11min  1249    0.23   -1.12  50.0%      0.23       2.24 |      0.02    -1.33
+  08:54+16min  1247    0.22   -1.13  47.2%      0.22       1.98 |      0.14    -1.21
+  08:31+12min  1248    0.22   -1.13  49.4%      0.22       2.22 |      0.04    -1.31
+  08:33+12min  1249    0.22   -1.13  48.5%      0.22       2.18 |      0.05    -1.30
+  08:54+17min  1247    0.21   -1.14  46.8%      0.21       1.94 |      0.04    -1.31
+
+  HOW LONG IS 'ONE LONG CANDLE'? (mean pts, in-sample)
+    first candle body          0.01 pts  (  0.1 ticks)
+    largest of the next 5      1.65 pts  (  6.6 ticks)
+    cost to trade it           1.35 pts  (  5.4 ticks)
+
+  HOLD LENGTH, averaged over ALL 3,926 intervals
+    hold   gross     NET   win% | OOS gross  OOS NET
+     1cd   0.014  -1.336  43.7% |     0.005   -1.345
+     2cd  -0.043  -1.393  44.7% |    -0.013   -1.363
+     3cd  -0.064  -1.414  45.1% |    -0.025   -1.375
+     5cd  -0.072  -1.422  46.1% |    -0.079   -1.429
