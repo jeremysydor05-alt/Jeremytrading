@@ -1,0 +1,38 @@
+
+============================================================================
+MNQ: 08:32 + 6min range, 1-point stop AND target (1:1)
+============================================================================
+  Median 1-minute candle range: 8.75 pts (35.0 ticks) vs your 1-pt bracket (4 ticks)
+  Commission alone: $1.20/RT = 2.4 ticks = 0.60 pts
+  Breakeven win rate at 1:1 = (1 + cost)/2
+
+  in-sample 2019-23 — 1.0 tick entry slip  (cost 0.85 pts, need 92.5% wins)
+    trades 1248, ambiguous candles 76.5%, median 1 bars to resolve
+    PESSIMISTIC  win  10.8%  EV/trade -1.634 pts  total  -2038.8 pts
+    OPTIMISTIC   win  87.3%  EV/trade -0.103 pts  total   -128.8 pts
+    REALISTIC    win  49.1%  EV/trade -0.868 pts  total  -1083.8 pts  ($-2,168)
+
+  HOLD-OUT 2024-26 — 1.0 tick entry slip  (cost 0.85 pts, need 92.5% wins)
+    trades 653, ambiguous candles 90.2%, median 1 bars to resolve
+    PESSIMISTIC  win   3.7%  EV/trade -1.776 pts  total  -1160.0 pts
+    OPTIMISTIC   win  93.9%  EV/trade +0.027 pts  total    +17.9 pts
+    REALISTIC    win  48.8%  EV/trade -0.875 pts  total   -571.0 pts  ($-1,142)
+
+============================================================================
+NQ: 08:32 + 6min range, 1-point stop AND target (1:1)
+============================================================================
+  Median 1-minute candle range: 8.75 pts (35.0 ticks) vs your 1-pt bracket (4 ticks)
+  Commission alone: $4.50/RT = 0.9 ticks = 0.23 pts
+  Breakeven win rate at 1:1 = (1 + cost)/2
+
+  in-sample 2019-23 — 1.0 tick entry slip  (cost 0.47 pts, need 73.8% wins)
+    trades 1248, ambiguous candles 76.5%, median 1 bars to resolve
+    PESSIMISTIC  win  10.8%  EV/trade -1.259 pts  total  -1570.8 pts
+    OPTIMISTIC   win  87.3%  EV/trade +0.272 pts  total   +339.2 pts
+    REALISTIC    win  49.1%  EV/trade -0.493 pts  total   -615.8 pts  ($-12,316)
+
+  HOLD-OUT 2024-26 — 1.0 tick entry slip  (cost 0.47 pts, need 73.8% wins)
+    trades 653, ambiguous candles 90.2%, median 1 bars to resolve
+    PESSIMISTIC  win   3.7%  EV/trade -1.401 pts  total   -915.2 pts
+    OPTIMISTIC   win  93.9%  EV/trade +0.402 pts  total   +262.8 pts
+    REALISTIC    win  48.8%  EV/trade -0.500 pts  total   -326.2 pts  ($-6,524)
