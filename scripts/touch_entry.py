@@ -60,23 +60,39 @@ def load(root):
     return A, pd.to_datetime([days[i] for i in np.flatnonzero(good)])
 
 
-def touch(A, mask, start, Ln, slip_ticks=1.0):
-    """First TOUCH of the range extreme after the range closes."""
+def entries(A, mask, start, Ln, mode="close", slip_ticks=1.0):
+    """Locate the break and the fill.
+
+    mode="close"  the break is a candle CLOSING beyond the range; you are
+                  filled at the next candle's open (within a tick of that
+                  close). This is the convention Jeremy trades.
+    mode="touch"  a resting stop order at the range extreme fills the
+                  moment price trades there, capturing the break candle.
+    """
     O, H, L, C = (A[k][mask] for k in "OHLC")
     n, M = C.shape
     s, e = start - SESSION_OPEN, start - SESSION_OPEN + Ln
     orh, orl = H[:, s:e].max(1), L[:, s:e].min(1)
-    segH, segL = H[:, e:], L[:, e:]
-    up = segH >= orh[:, None]
-    dn = segL <= orl[:, None]
+    if mode == "touch":
+        up = H[:, e:] >= orh[:, None]
+        dn = L[:, e:] <= orl[:, None]
+    else:
+        up = C[:, e:] > orh[:, None]
+        dn = C[:, e:] < orl[:, None]
     f_up = np.where(up.any(1), up.argmax(1), BIG)
     f_dn = np.where(dn.any(1), dn.argmax(1), BIG)
     off = np.minimum(f_up, f_dn)
     d = np.where(f_up < f_dn, 1.0, np.where(f_dn < f_up, -1.0, 0.0))
-    live = (off < BIG) & (d != 0) & (e + off + 12 < M)
-    lvl = np.where(d > 0, orh, orl)
-    fill = lvl + d * slip_ticks * TICK      # stop orders fill at or worse
-    return d, np.clip(e + off, 0, M - 1), fill, live, (orh - orl)
+    live = (off < BIG) & (d != 0) & (e + off + 13 < M)
+    sig = np.clip(e + off, 0, M - 2)
+    if mode == "touch":
+        fill = np.where(d > 0, orh, orl) + d * slip_ticks * TICK
+        bar = sig
+    else:
+        bar = sig + 1                       # the candle you are in
+        fill = np.take_along_axis(O, bar[:, None], axis=1)[:, 0] \
+            + d * slip_ticks * TICK
+    return d, bar, fill, live, (orh - orl)
 
 
 def main():
@@ -84,10 +100,13 @@ def main():
     A, dates = load("NQ")
     is_m = np.asarray(dates < IS_END)
 
-    for tag, mask in (("IN-SAMPLE 2019-23", is_m), ("HOLD-OUT 2024-26", ~is_m)):
+    modes = [("close", "CLOSE-CONFIRMED (your method)"),
+             ("touch", "TOUCH / resting stop order")]
+    for mode, mlabel in modes:
+      for tag, mask in (("IN-SAMPLE 2019-23", is_m), ("HOLD-OUT 2024-26", ~is_m)):
         O, H, L, C = (A[k][mask] for k in "OHLC")
         M = C.shape[1]
-        d, bar, fill, live, width = touch(A, mask, start, Ln)
+        d, bar, fill, live, width = entries(A, mask, start, Ln, mode)
         i = np.flatnonzero(live)
         K = 12
         idx = np.clip(bar[:, None] + np.arange(K + 1)[None, :], 0, M - 1)
@@ -102,8 +121,8 @@ def main():
         fav = di * (np.where(di > 0, Hp, Lp) - fi)  # favourable excursion
         adv = di * (np.where(di > 0, Lp, Hp) - fi)  # adverse excursion
 
-        print(f"\n{'='*78}\nNQ  09:10-09:30 range (20 min), STOP-ORDER entry at "
-              f"the range extreme\n{tag} — {len(i)} breaks, "
+        print(f"\n{'='*78}\nNQ  09:10-09:30 range (20 min) — {mlabel}"
+              f"\n{tag} — {len(i)} breaks, "
               f"median range width {np.median(width[i]):.1f} pts\n{'='*78}")
         print(f"  {'candle':>7s} {'mean move':>10s} {'median':>8s}"
               f" {'cum mean':>9s} {'cum med':>8s} {'best so far':>12s}"
