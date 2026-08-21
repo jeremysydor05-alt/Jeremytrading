@@ -310,6 +310,79 @@ account), cross-asset or scheduled-event conditioning, and execution
 quality rather than prediction (several strategies here had real gross
 edges destroyed by cost drag).
 
+
+## 2026-08-21 — Entry 5: what actually happens after a range break (diagnostic)
+
+Question asked: when the first candle breaks the opening range, which
+interval produces the cleanest / longest continuation? This is a
+measurement, not a strategy search, so it is reported as descriptive
+statistics with the confounds called out.
+
+Method: 3,926 (start, length) combinations on MNQ — every start minute
+08:30-11:00 CT, lengths 5-30. For each first break, measured over a
+90-minute window: consecutive candles closing in the break direction,
+MFE/MAE in ATR units, minutes until price closes back through the broken
+level, and barrier races.
+
+### Raw result: earliest breaks from the shortest ranges travel furthest
+
+08:36-08:40 CT + 5-8 minute ranges: MFE 0.21 ATR, 16% "clean" (reached
++0.5 ATR before -0.25 ATR) against a 7.4% baseline over all cells — and
+unlike everything else in this project it REPLICATED out-of-sample
+(16.4% -> 17.3%). Monotonic decay through the day, both periods:
+
+| break hour CT | clean% IS | clean% OOS | resolved% |
+|---|---|---|---|
+| 08:00 | 14.0 | 15.4 | 55.0 |
+| 09:00 |  9.6 |  9.3 | 41.8 |
+| 10:00 |  5.7 |  5.9 | 31.1 |
+| 11:00 |  4.5 |  6.4 | 27.3 |
+
+### The confound, and what survives it
+
+The `resolved%` column explains the raw gradient: 55% of 08:00 breaks
+travel far enough to touch a barrier inside 90 minutes versus 27% at
+11:00. That is the intraday volatility profile, not predictive quality.
+
+Conditioning on breaks that resolved removes the volatility term. The
+0.5/0.25 barrier race then reads 25.5 / 23.0 / 18.4 / 16.5 percent by
+hour — **every hour BELOW the 33.3% driftless random-walk benchmark.**
+After controlling for volatility, breaks on this instrument FAIL more
+often than chance. That is a positive structural finding, and it is
+consistent with every breakout variant in Entries 1-4 coming up empty.
+
+### The "long sequence of candles" does not exist
+
+Median consecutive candles closing in the break direction: **0 to 1 at
+every interval tested.** Median time before price closes back through
+the broken level: ~4 minutes. MFE/MAE ratio ~1.0-1.08 everywhere, i.e.
+no favourable skew.
+
+### One cell that looked significant, and isn't
+
+The symmetric race (+0.5 before -0.5 ATR) averaged 51-54% and rose with
+range length, replicating OOS (30-min: 53.6% IS, 53.9% OOS). Tested
+formally on individual cells with a binomial test:
+
+| cell | IS rate (p) | OOS rate (p) |
+|---|---|---|
+| 08:30+30min | 47.5% (0.45) | 51.0% (0.87) |
+| 09:00+30min | 57.5% (**0.04**) | 55.2% (0.33) |
+| 08:30+05min | 47.1% (0.24) | 51.4% (0.71) |
+
+09:00+30min clears p<0.05 in-sample — but it is one cell of thousands
+(~150 would clear it by chance) and decays to p=0.33 out-of-sample. Not
+a finding. Recorded here so it is not rediscovered later and believed.
+
+### What this points at next
+
+Breaks under-continuing relative to random is the first result in this
+project that positively suggests a direction rather than merely failing
+to reject one: the mirror trade — fading the break when price closes
+back inside the range. Untested. It gets the same reality check
+(`scripts/mass_search.py`, `scripts/orb_minute_sweep.py`) before any
+claim is made about it.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K
