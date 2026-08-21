@@ -108,6 +108,142 @@ against a $2k trailing drawdown are fatal. Dead end, as expected.
   chunked serial download in progress). Their screen decides the final
   portfolio; protocol unchanged.
 
+
+## 2026-08-21 — Entry 3: FINAL. Comprehensive negative result, and why.
+
+This entry supersedes the hopeful reading of Entry 1. Everything below
+is out-of-sample or structural. Nothing here is a curve-fit number.
+
+### What was tested
+
+Data: Databento GLBX.MDP3, real CME data, no synthetic fills anywhere.
+Daily bars 2010-2026 for ES/NQ/CL/GC/ZN/6E; 1-minute bars 2019-2026 for
+ES, NQ, RTY, YM, CL, GC, ZN, 6E (~35M bars). Split fixed a priori:
+2019-2023 in-sample, 2024-2026 hold-out, looked at once.
+
+Strategy families, all net of commission + slippage:
+- Daily: time-series momentum (50/100/200d), trend-filtered RSI-3 mean
+  reversion, on 6 markets. All fail: P(9/12 payouts) = 0.0%, P(bust)
+  30-98%. Overnight gap risk against a $2k trailing drawdown is fatal.
+- Intraday day-session: opening-range breakout (3 range lengths x 6
+  filter combinations), VWAP reversion, midday momentum, gap fade,
+  lunch-dip reversion, afternoon range breakout, VWAP-trailing exits.
+- European-session (02:00-07:30 CT) breakout — legal under prop rules
+  since it closes long before the daily flatten deadline.
+- Market intraday momentum (Gao/Han/Li/Zhou, JFE 2018) — a published,
+  peer-reviewed effect.
+- ~200 configurations in total across 8 markets.
+
+### Result 1: the filtered ORB was overfit. Confirmed by hold-out.
+
+The best in-sample result was MNQ opening-range breakout filtered to
+trade only with the overnight gap direction and the 20-day trend:
+in-sample Sharpe 1.21 (RTH) and 0.70 (European session), correlation
+-0.01 between them, combined 1.33, and it survived parameter
+neighbourhood and 2x cost stress *in-sample*.
+
+It failed the hold-out outright:
+
+| leg       | in-sample 2019-23 | hold-out 2024-26 |
+|-----------|-------------------|------------------|
+| RTH       | +1.21 Sharpe, +$6,217/yr | **-0.50, -$2,196/yr** |
+| European  | +0.70 Sharpe, +$3,978/yr | **-0.48, -$2,454/yr** |
+| portfolio | +1.33 Sharpe, +$10,186/yr | **-0.68, -$4,644/yr** |
+
+All three out-of-sample years lost money (2024 -$1,226, 2025 -$9,387,
+2026 -$1,919). The same frozen recipe also loses on Russell (M2K) and
+Dow (MYM) and is flat on S&P (MES) — if the effect were real market
+structure it should appear across equity indexes. It does not.
+
+### Result 2: the unfiltered core effect is real but too small to matter.
+
+Stripping every filter off leaves a plain opening-range breakout on
+Nasdaq that IS persistent:
+
+| config | in-sample | hold-out |
+|--------|-----------|----------|
+| MNQ orb5  | 0.38 | 0.39 |
+| MNQ orb15 | 0.39 | 0.48 |
+| MNQ orb30 | 0.23 | 0.81 |
+
+Six positive readings out of six. But a parameter-free ensemble of the
+three earns Sharpe 0.35 and **MAR (annual return / max drawdown) of
+0.11**, and the edge is thin relative to trading costs:
+
+| cost assumption | pnl/yr | Sharpe | MAR |
+|---|---|---|---|
+| optimistic (0.5 tick, $0.60 RT) | $1,541 | 0.54 | 0.23 |
+| moderate (1.0 tick, $1.20 RT) | $1,174 | 0.41 | 0.15 |
+| base case (1.5 tick, $1.20 RT) | $1,007 | 0.35 | 0.11 |
+| 2x stress (3.0 tick, $2.40 RT) | $107 | 0.04 | 0.01 |
+
+### Result 3: walk-forward shows the SELECTION carries no information.
+
+The cleanest test: at each 6-month step, pick the best configuration on
+the trailing 2 years, then trade it untouched for 6 months. This
+measures the strategy *and the process that chooses it*.
+
+| market | best-in-window selection | random-choice control |
+|--------|--------------------------|-----------------------|
+| MNQ | Sharpe 0.28, $1,385/yr | **Sharpe 0.45, $2,272/yr** |
+| MES | Sharpe 0.33, $1,824/yr | Sharpe -0.21, -$1,156/yr |
+
+On Nasdaq, choosing the best-performing recent configuration did WORSE
+than choosing at random. The in-window Sharpe ranking is noise. MES
+points the other way, which is exactly what you expect from noise. The
+honest read: there is no reliable way to pick which variant to trade.
+
+### Result 4: why the 4%/month target is structurally out of reach.
+
+A "$50,000" Topstep account is not $50,000 of capital. The real risk
+capital is the trailing drawdown: **$2,000**. A 4%-of-nominal monthly
+payout is $2,000 — 100% of true risk capital **per month**, ~1,200% per
+year.
+
+Sizing so the strategy's historical maximum drawdown just fits the
+$2,000 budget, the required ratio of annual return to maximum drawdown
+(MAR) is about **12**.
+
+- Best MAR measured here, out-of-sample: **~0.14**
+- Best MAR at deliberately optimistic costs: **~0.23**
+- Elite managed-futures programs, long-run: **0.5 - 1.5**
+
+The gap is roughly **50-90x**, and it is not a gap that better parameter
+tuning closes. The larger accounts are worse, not better: Topstep 100K
+asks $4,000/month against a $3,000 drawdown (ratio 1.33 vs the 50K's
+1.00). Apex 50K is mildly better (ratio 0.80) but uses a harsher
+intraday trailing drawdown and its Monte Carlo outcomes were worse in
+every run.
+
+Expected sustainable payout from the one persistent edge found, on a
+Topstep 50K sized to survive: roughly **$25-115/month**, against the
+$2,000/month target.
+
+### A methodological trap worth recording
+
+An early version of the cushion-scaled risk policy produced
+P(bust) = 0.0% across the board. That was an artifact, not a result: a
+daily loss cap set as a fraction of the remaining cushion shrinks as the
+cushion shrinks, so the account can never actually reach the bust line.
+Real accounts cannot size below one contract. The fix (floor the daily
+cap at one minimum-size trade's risk) is in `RiskPolicy.base_trade_risk`
+and is locked in by `test_breaker_floor_keeps_bust_possible`, which
+asserts the artifact reappears when the floor is removed. Reported bust
+probabilities before that fix were fiction.
+
+### Honest bottom line
+
+No strategy tested here can deliver 4% of nominal per month for 9 of 12
+months at an acceptable probability of ruin. The best honest numbers,
+using the *in-sample* (i.e. flattering, now-falsified) P&L and
+aggressive sizing, were P(9 payouts in 12 months) ~ 10-25% against
+P(bust) ~ 70-90%. Using the out-of-sample P&L, they are ~0%.
+
+That is the answer the evidence supports. What remains genuinely useful:
+the validated framework, the real data, and a search process that
+catches its own overfitting — which is what found all four results
+above.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

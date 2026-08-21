@@ -420,3 +420,82 @@ class LunchDipReversion(_AtrMixin, DayStrategy):
             t[i] = pos
         self._update_day(day)
         return t
+
+
+class IntradayMomentum(_AtrMixin, DayStrategy):
+    """Market intraday momentum (Gao, Han, Li & Zhou, JFE 2018).
+
+    Published, peer-reviewed and replicated out-of-sample on SPY/ES: the
+    FIRST half-hour return of the session predicts the LAST half-hour
+    return, with the same sign. Economic story: informed/institutional
+    order flow that starts the day is completed into the close.
+
+    One trade per day held for the final `hold_minutes`, which makes it
+    far more cost-efficient per unit of exposure than a breakout system
+    that trades repeatedly. Position is flat at the cutoff, so it never
+    holds overnight.
+
+    Sizing is by dollar risk against an ATR-based stop so exposure is
+    volatility-normalized across regimes.
+    """
+
+    def __init__(self, point_value: float, session_open: int = 8 * 60 + 30,
+                 first_minutes: int = 30, entry_minute: int = 14 * 60 + 30,
+                 exit_minute: int = 15 * 60, stop_atr: float = 1.0,
+                 risk_dollars: float = 300.0, max_contracts: int = 200,
+                 direction: str = "both", min_move_atr: float = 0.0):
+        _AtrMixin.__init__(self)
+        self.pv = point_value
+        self.session_open = session_open
+        self.first_minutes = first_minutes
+        self.entry_minute = entry_minute
+        self.exit_minute = exit_minute
+        self.stop_atr = stop_atr
+        self.risk = risk_dollars
+        self.max_contracts = max_contracts
+        self.direction = direction
+        self.min_move_atr = min_move_atr
+
+    def targets(self, day: DayData) -> np.ndarray:
+        n = len(day.minute)
+        t = np.zeros(n)
+        atr = self.atr
+        first_end = self.session_open + self.first_minutes
+        in_first = day.minute < first_end
+        if atr is None or not in_first.any() or in_first.all():
+            self._update_day(day)
+            return t
+
+        first_open = float(day.open[0])
+        first_close = float(day.close[in_first][-1])
+        move = first_close - first_open
+        if move == 0.0 or abs(move) < self.min_move_atr * atr:
+            self._update_day(day)
+            return t
+        sign = 1 if move > 0 else -1
+        want = "long" if sign > 0 else "short"
+        if self.direction not in ("both", want):
+            self._update_day(day)
+            return t
+
+        pos = 0.0
+        stop = 0.0
+        entered = False
+        for i in range(n):
+            m = day.minute[i]
+            c = float(day.close[i])
+            if m >= self.exit_minute:
+                pos = 0.0
+            elif pos != 0.0 and (c - stop) * sign <= 0:
+                pos = 0.0
+            elif not entered and m >= self.entry_minute:
+                # first bar at or after the entry time — an exact-minute
+                # match would silently skip days with a missing bar
+                entered = True
+                stop = c - sign * self.stop_atr * atr
+                q = _qty(self.risk, abs(c - stop), self.pv,
+                         self.max_contracts)
+                pos = sign * q if q >= 1 else 0.0
+            t[i] = pos
+        self._update_day(day)
+        return t

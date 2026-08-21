@@ -8,3 +8,4 @@ __pycache__/
 reports/*.html
 *.parquet
 *.csv.gz
+data/*.log
