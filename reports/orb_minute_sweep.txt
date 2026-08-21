@@ -37,3 +37,30 @@ MES: 38,052 opening-range rules, minute by minute   [11s]
     null 2/20: best Sharpe  0.67
     null 3/20: best Sharpe  1.04
     null 4/20: best Sharpe  0.99
+    null 5/20: best Sharpe  0.96
+    null 6/20: best Sharpe  0.96
+    null 7/20: best Sharpe  0.53
+    null 8/20: best Sharpe  0.96
+    null 9/20: best Sharpe  1.18
+    null 10/20: best Sharpe  1.11
+    null 11/20: best Sharpe  0.85
+    null 12/20: best Sharpe  0.86
+    null 13/20: best Sharpe  1.06
+    null 14/20: best Sharpe  0.88
+    null 15/20: best Sharpe  1.22
+    null 16/20: best Sharpe  0.91
+    null 17/20: best Sharpe  0.81
+    null 18/20: best Sharpe  1.02
+    null 19/20: best Sharpe  0.94
+    null 20/20: best Sharpe  1.17
+
+  Same sweep on SHUFFLED-PATH days: best Sharpe mean 0.95, 95th pct 1.18, max 1.22
+  Reality-check p-value   0.950   -> indistinguishable from luck
+
+==========================================================================
+M2K: 38,052 opening-range rules, minute by minute   [7s]
+==========================================================================
+  BEST in-sample Sharpe    0.54   range 08:37 + 5min, short, exit cutoff, trades 49% of days
+  Top 50 in-sample rules -> out-of-sample Sharpe: mean -0.32, median -0.36, positive 20%
+    null 1/20: best Sharpe  0.78
+    null 2/20: best Sharpe  1.15
