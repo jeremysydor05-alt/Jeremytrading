@@ -383,6 +383,72 @@ back inside the range. Untested. It gets the same reality check
 (`scripts/mass_search.py`, `scripts/orb_minute_sweep.py`) before any
 claim is made about it.
 
+
+## 2026-08-21 — Entry 6: full 24-hour sweep, and the first significant reality check
+
+### 24-hour hourly sweep (new — earlier entries only covered 08:30-11:00 CT)
+
+Built a 24-hour volume-rolled continuous 1-minute NQ series (2.5M rows,
+`data/NQ_1m_24h.parquet`) and swept a range from the top of every hour,
+measuring the largest single candle in the 10 candles after the break.
+The scan runs on a flat timeline so windows crossing midnight are handled;
+windows spanning the maintenance halt or a weekend are dropped.
+
+| hour CT | hour ET | range width | IS | OOS |
+|---|---|---|---|---|
+| 09:00 | 10:00 | 33.5 | 11.3 | 19.0 |
+| 10:00 | 11:00 | 24.2 |  9.0 | 15.0 |
+| 14:00 | 15:00 | 19.0 |  7.9 | 11.2 |
+| 08:00 | 09:00 | 14.0 |  6.2 |  9.8 |
+| 02:00 | 03:00 | 15.0 |  5.9 |  8.2 |
+| 23:00 | 00:00 |  5.8 |  2.7 |  4.6 |
+
+09:00 CT (10:00 ET) ranks first in both periods and produces breakout
+candles >4x the worst hour. It is also the widest-range hour, which is
+the likely mechanism: 10:00 ET is when most US macro releases land.
+Ranking is monotone in range width, i.e. this is largely a restatement of
+when volatility occurs, not evidence of predictability.
+
+### Reality check on the interval sweep: PASSED (p = 0.000)
+
+First statistically significant result in the project. Swept 663
+intervals (close-confirmed entry, 20-pt 1:1 bracket, NQ), counting those
+profitable in BOTH periods, then repeated the entire sweep on 40
+block-bootstrap surrogates containing no intraday structure.
+
+| | both-period-positive | best worse-of-two EV |
+|---|---|---|
+| real data | 3.6% | +0.711 pts |
+| null (40 surrogates) | 0.4% mean | +0.005 mean |
+| p-value | **0.000** | **0.000** |
+
+Not one of 40 surrogates reached either figure.
+
+### What that does and does not establish
+
+It establishes that break structure on NQ is not fully explained by a
+process with no intraday predictability. That is a different conclusion
+from Entries 3-5 and it is worth pursuing.
+
+It does NOT establish that any specific interval is tradeable, and two
+findings from this same entry argue against over-reading it:
+
+1. **The fixed-bracket trap.** The strongest cluster (08:51-08:53 +
+   22-30min) shows +1.00 IS / +0.89 OOS with a FIXED 20-point bracket and
+   flips to -0.45 / -1.48 when the bracket scales to the range width. The
+   edge was the bracket sitting at a lucky ratio to NQ range widths, not
+   the time window. Range widths moved 48 -> 75 pts between periods.
+2. **Cross-market failure.** The surviving cell (NQ 09:10+14min, 53.4% /
+   54.1% resolved win) is negative on ES, RTY and YM at 45-50%. Every
+   previous NQ-only finding in this project has failed.
+
+A caveat on the null itself: surrogate days have more uniform volatility
+than real ones (pooling mixes calm and violent regimes), and the fixed
+bracket interacts with that. Some of the real-vs-null gap may be
+volatility heterogeneity rather than predictability. Testing the same
+hypothesis with a range-relative bracket would separate the two, and has
+not been done.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K
