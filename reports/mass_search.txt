@@ -1,0 +1,41 @@
+
+========================================================================
+MNQ: searched 5,616 rules on real data
+========================================================================
+  BEST in-sample Sharpe (real data)     1.16   [intraday_mom, 13:15 -> 14:30 CT]
+  Same search on SHUFFLED data:  best Sharpe mean 1.08, 95th pct 1.38, max 1.50
+  p-value (reality check)             0.260   -> indistinguishable from luck
+  Top 25 in-sample rules, out-of-sample Sharpe: mean -0.29, median -0.20, positive 32%
+
+========================================================================
+MES: searched 5,616 rules on real data
+========================================================================
+  BEST in-sample Sharpe (real data)     0.52   [intraday_mom, 09:15 -> 14:00 CT]
+  Same search on SHUFFLED data:  best Sharpe mean 0.72, 95th pct 1.06, max 1.26
+  p-value (reality check)             0.770   -> indistinguishable from luck
+  Top 25 in-sample rules, out-of-sample Sharpe: mean -0.21, median -0.17, positive 32%
+
+========================================================================
+M2K: searched 5,616 rules on real data
+========================================================================
+  BEST in-sample Sharpe (real data)     0.50   [intraday_mom, 08:45 -> 11:45 CT]
+  Same search on SHUFFLED data:  best Sharpe mean 0.57, 95th pct 0.92, max 1.41
+  p-value (reality check)             0.580   -> indistinguishable from luck
+  Top 25 in-sample rules, out-of-sample Sharpe: mean -0.85, median -0.89, positive 0%
+
+========================================================================
+MYM: searched 5,616 rules on real data
+========================================================================
+  BEST in-sample Sharpe (real data)     0.82   [vs_prevclose_inv, 10:30 -> 15:00 CT]
+  Same search on SHUFFLED data:  best Sharpe mean 0.67, 95th pct 1.02, max 1.16
+  p-value (reality check)             0.230   -> indistinguishable from luck
+  Top 25 in-sample rules, out-of-sample Sharpe: mean -0.05, median -0.12, positive 44%
+
+========================================================================
+SUMMARY
+========================================================================
+  market    best IS Sharpe  reality-check p   top-25 OOS
+  MNQ                 1.16            0.260        -0.29
+  MES                 0.52            0.770        -0.21
+  M2K                 0.50            0.580        -0.85
+  MYM                 0.82            0.230        -0.05
