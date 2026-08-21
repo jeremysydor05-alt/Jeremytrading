@@ -88,6 +88,26 @@ against a $2k trailing drawdown are fatal. Dead end, as expected.
 5. Parameter neighborhood on the final config (one step in each
    parameter) must not collapse.
 
+
+## 2026-08-21 — Entry 2: ZN/6E rejected; more MNQ variants rejected; robustness passes
+
+- **ZN and 6E morning-session ORB: rejected decisively.** Every config
+  (3 open-ranges x 6 filter combos, both markets) is negative, most
+  catastrophically (Sharpe -0.4 to -2.7 after costs). Rates/FX morning
+  sessions mean-revert; breakout entries there just pay costs.
+- MNQ rejected variants (all in-sample): afternoon day-range breakout
+  (~0), lunch-dip reversion (negative), same-direction re-entry (worse
+  than single entry), VWAP trailing exit (cuts the trend days that carry
+  the edge; Sharpe 1.21 -> 0.70). The frozen config stands unchanged.
+- Frozen MNQ config robustness (in-sample): parameter neighborhood is a
+  plateau (Sharpe 1.00-1.21 across one-step moves in open-range length,
+  stop, cutoff, trend filter), 2x costs still Sharpe 0.97 (~$5.0k/yr),
+  yearly P&L 2019: -$1.9k, 2020: +$6.2k, 2021: +$12.7k, 2022: +$5.5k,
+  2023: +$9.2k.
+- CL/GC 1-minute data still downloading (Databento streams throttled;
+  chunked serial download in progress). Their screen decides the final
+  portfolio; protocol unchanged.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

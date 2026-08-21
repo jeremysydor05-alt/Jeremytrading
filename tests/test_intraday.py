@@ -168,3 +168,32 @@ def test_intraday_continuous_roll_adjustment():
     # unadjusted shows the actual traded price of the front contract
     unadj = cont.groupby("day", sort=True)["close_unadj"].last().to_numpy()
     assert unadj[-1] == pytest.approx(108.25)
+
+
+def test_orb_gap_filter_blocks_countergap_entries():
+    # gap UP day: with gap_mode="with", only LONG breakouts are allowed;
+    # a downside breakout must be ignored.
+    bars_per_day = 40
+    day = pd.Timestamp("2024-02-06", tz="America/Chicago")
+    idx = pd.date_range(day + pd.Timedelta(hours=8, minutes=30),
+                        periods=bars_per_day, freq="1min")
+    o = np.full(bars_per_day, 100.5)
+    h = np.full(bars_per_day, 101.0)
+    l = np.full(bars_per_day, 100.0)
+    c = np.full(bars_per_day, 100.5)
+    # downside breakout after the 5-min OR
+    o[10:] = 99.0; c[10:] = 99.0; h[10:] = 99.1; l[10:] = 98.9
+
+    def make(gap_mode):
+        s = ORB(point_value=INST.point_value, open_minutes=5,
+                risk_dollars=100.0, max_contracts=10, gap_mode=gap_mode)
+        s._ranges.extend([2.0] * 14)
+        s._prev_close = 95.0        # prev close far below -> gap UP
+        return s
+
+    d = DayData(day.date(), (idx.hour * 60 + idx.minute).to_numpy(),
+                o, h, l, c, np.full(bars_per_day, 10.0))
+    t_with = make("with").targets(d)
+    t_against = make("against").targets(d)
+    assert (t_with == 0).all()          # short blocked on gap-up day
+    assert (t_against < 0).any()        # inverse filter takes the short
