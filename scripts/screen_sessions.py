@@ -82,7 +82,7 @@ def main():
     df = pd.DataFrame(rows)
     out = Path(__file__).resolve().parent.parent / "reports"
     out.mkdir(exist_ok=True)
-    path = out / "sessions_screen_insample.md"
+    path = out / f"sessions_screen_insample_{'_'.join(roots)}.md"
     path.write_text("# Non-equity session ORB screen (in-sample)\n\n"
                     + df.to_markdown(index=False, floatfmt=".2f"))
     print(f"wrote {path}")
