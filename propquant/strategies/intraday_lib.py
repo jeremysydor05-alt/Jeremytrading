@@ -70,7 +70,8 @@ class ORB(_AtrMixin, DayStrategy):
                  breakeven_r: float | None = None,
                  exit_minute: int | None = None,
                  gap_mode: str | None = None,
-                 trend_mode: str | None = None):
+                 trend_mode: str | None = None,
+                 max_entries: int | None = None):
         _AtrMixin.__init__(self)
         self.pv = point_value
         self.open_minutes = open_minutes
@@ -88,6 +89,8 @@ class ORB(_AtrMixin, DayStrategy):
         self.exit_minute = exit_minute    # force flat earlier than cutoff
         self.gap_mode = gap_mode          # "with"/"against" overnight gap
         self.trend_mode = trend_mode      # "with"/"against" EMA20 of closes
+        self.max_entries = max_entries    # entries allowed per day (default
+                                          # 1, or 2 with allow_reverse)
         self._ema20 = None
 
     def targets(self, day: DayData) -> np.ndarray:
@@ -117,7 +120,8 @@ class ORB(_AtrMixin, DayStrategy):
         pos = 0.0
         stop = tp = entry = risk_pts = 0.0
         entries = 0
-        max_entries = 2 if self.allow_reverse else 1
+        max_entries = self.max_entries if self.max_entries is not None \
+            else (2 if self.allow_reverse else 1)
         start = int(np.argmax(~in_or))
         for i in range(start, n):
             if self.exit_minute is not None \
@@ -361,6 +365,58 @@ class GapFade(_AtrMixin, DayStrategy):
                 stopped = (c - stop) * sign <= 0
                 if filled or stopped:
                     pos = 0.0
+            t[i] = pos
+        self._update_day(day)
+        return t
+
+
+class LunchDipReversion(_AtrMixin, DayStrategy):
+    """Buy a weak morning in an uptrend, hold into the close.
+
+    At `decision_minute`, if the session is down more than `min_dip_atr`
+    * ATR14 from its open while the EMA20 of session closes is rising
+    (price above EMA), go long with a stop `stop_atr` * ATR below entry.
+    Exit at the flat cutoff. Long-only by design: the effect (intraday
+    dip-buying in equity uptrends) is asymmetric.
+    """
+
+    def __init__(self, point_value: float, decision_minute: int = 12 * 60,
+                 min_dip_atr: float = 0.3, stop_atr: float = 0.75,
+                 risk_dollars: float = 300.0, max_contracts: int = 60):
+        _AtrMixin.__init__(self)
+        self.pv = point_value
+        self.decision_minute = decision_minute
+        self.min_dip_atr = min_dip_atr
+        self.stop_atr = stop_atr
+        self.risk = risk_dollars
+        self.max_contracts = max_contracts
+        self._ema20 = None
+
+    def targets(self, day: DayData) -> np.ndarray:
+        n = len(day.minute)
+        t = np.zeros(n)
+        atr = self.atr
+        ema = self._ema20
+        close = float(day.close[-1])
+        self._ema20 = close if ema is None \
+            else ema + (2.0 / 21.0) * (close - ema)
+        if atr is None or ema is None or float(day.open[0]) <= ema:
+            self._update_day(day)
+            return t
+        sess_open = float(day.open[0])
+        pos = 0.0
+        stop = 0.0
+        for i in range(n):
+            c = float(day.close[i])
+            if pos > 0 and c <= stop:
+                pos = 0.0
+            elif pos == 0.0 and day.minute[i] == self.decision_minute:
+                dip = sess_open - c
+                if dip >= self.min_dip_atr * atr:
+                    stop = c - self.stop_atr * atr
+                    q = _qty(self.risk, c - stop, self.pv,
+                             self.max_contracts)
+                    pos = q if q >= 1 else 0.0
             t[i] = pos
         self._update_day(day)
         return t
