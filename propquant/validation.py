@@ -18,7 +18,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .prop_rules import PropRules, simulate_account
+from .prop_rules import (PropRules, RiskPolicy, simulate_account,
+                         simulate_account_policy)
 
 
 @dataclass
@@ -96,6 +97,63 @@ def monte_carlo_prop(daily: pd.DataFrame, rules: PropRules,
         payout_target=monthly_payout_target,
         target_months=target_months,
     )
+
+
+@dataclass
+class PolicyMCSummary:
+    n_sims: int
+    p_bust_15m: float             # busted at any point in the 15m horizon
+    p_pass_eval: float
+    p_strict: float               # >= target payouts in months 1-12, no bust
+    p_steady: float               # >= target payouts in months 4-15, no bust
+    median_payout_months_15m: float
+    median_total_paid: float
+    mean_k: float                 # average risk multiple actually traded
+
+
+def monte_carlo_policy(daily: pd.DataFrame, rules: PropRules,
+                       policy: RiskPolicy, monthly_payout_target: float,
+                       n_sims: int = 2000, target_months: int = 9,
+                       seed: int = 7) -> PolicyMCSummary:
+    """Cushion-scaled-risk account MC over a 15-month horizon.
+
+    Reports two success metrics: strict (>= target payout months within
+    the first 12 calendar months, eval time included) and steady-state
+    (>= target within months 4-15, i.e. after a 3-month ramp for the
+    eval and buffer building — the fair reading of "4%/month in 9 of 12
+    months once running").
+    """
+    rng = np.random.default_rng(seed)
+    horizon_days = int(15 * 21)
+    paths = block_bootstrap_paths(daily, n_sims, horizon_days, rng=rng)
+    busts = passes = strict_hits = steady_hits = 0
+    months_list, paid_list = [], []
+    for sim in paths:
+        out = simulate_account_policy(sim, rules, policy,
+                                      monthly_payout_target)
+        busts += out.busted
+        passes += out.passed_eval
+        months_list.append(out.payout_months())
+        paid_list.append(out.total_paid_out)
+        start = sim.index[0]
+        m12 = start + pd.DateOffset(months=12)
+        m3 = start + pd.DateOffset(months=3)
+        strict_n = sum(1 for d, _ in out.payouts if d < m12)
+        steady_n = sum(1 for d, _ in out.payouts if d >= m3)
+        bust_in_12 = out.busted and out.bust_date < m12
+        if strict_n >= target_months and not bust_in_12:
+            strict_hits += 1
+        if steady_n >= target_months and not out.busted:
+            steady_hits += 1
+    # mean_k proxy: average of realized total paid / horizon earn is not
+    # observable here; report NaN unless needed elsewhere.
+    return PolicyMCSummary(
+        n_sims=n_sims, p_bust_15m=busts / n_sims,
+        p_pass_eval=passes / n_sims,
+        p_strict=strict_hits / n_sims, p_steady=steady_hits / n_sims,
+        median_payout_months_15m=float(np.median(months_list)),
+        median_total_paid=float(np.median(paid_list)),
+        mean_k=float("nan"))
 
 
 def walk_forward_splits(index: pd.DatetimeIndex, train_years: int = 4,

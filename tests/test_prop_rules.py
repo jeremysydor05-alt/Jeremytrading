@@ -86,3 +86,29 @@ def test_daily_loss_limit_caps_day():
 
 def test_firm_presets_load():
     assert set(FIRMS) >= {"topstep_50k", "topstep_100k", "apex_50k"}
+
+
+def test_policy_simulator_hand_scenario():
+    from propquant.prop_rules import (PropRules, RiskPolicy, TrailMode,
+                                      simulate_account_policy)
+    rules = PropRules(name="t", account_size=50_000, eval_profit_target=3_000,
+                      max_trailing_dd=2_000, trail_mode=TrailMode.EOD,
+                      daily_loss_limit=None, trail_stops_at_initial=True,
+                      consistency_pct=None)
+    policy = RiskPolicy(kappa=1.0, k_min=0.25, k_max=8.0, buffer=1_000.0)
+    daily = pd.DataFrame(
+        {"pnl": [1000.0, 2000.0, -500.0, -800.0, -2000.0],
+         "min_excursion": [-200.0, -100.0, -600.0, -900.0, -2200.0],
+         "max_excursion": [1200.0, 2100.0, 0.0, 0.0, 0.0]},
+        index=pd.to_datetime(["2024-01-29", "2024-01-30", "2024-01-31",
+                              "2024-02-01", "2024-02-02"]))
+    out = simulate_account_policy(daily, rules, policy,
+                                  monthly_payout_target=500.0)
+    # d1: k=1 -> bal 1000, floor -1000; d2: k=1 -> bal 3000, floor 0, eval
+    # passed; d3: budget 3000, k=1.5 -> pnl -750, bal 2250; month-end payout
+    # 500 leaves 1750 >= floor+buffer -> paid. d4: k=0.875 -> bal 1050.
+    # d5: budget 1050, k=0.525 -> min_exc -1155 breaches floor 0 -> bust.
+    assert out.passed_eval
+    assert len(out.payouts) == 1 and out.payouts[0][1] == 500.0
+    assert out.busted and str(out.bust_date.date()) == "2024-02-02"
+    assert out.final_balance == 0.0  # floor at bust

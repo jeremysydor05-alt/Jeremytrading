@@ -36,9 +36,15 @@ def client():
     return db.Historical(key)
 
 
+def data_end() -> str:
+    # GLBX.MDP3 historical is available with a 24h delay without a live
+    # CME license, so end the range two days back to be safe.
+    return (pd.Timestamp.utcnow() - pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+
+
 def estimate(c, roots, schema, start):
     total = 0.0
-    end = pd.Timestamp.utcnow().strftime("%Y-%m-%d")
+    end = data_end()
     for root in roots:
         cost = c.metadata.get_cost(
             dataset=DATASET, symbols=[f"{root}.FUT"], stype_in="parent",
@@ -50,7 +56,7 @@ def estimate(c, roots, schema, start):
 
 
 def download(c, roots, schema, start, suffix):
-    end = pd.Timestamp.utcnow().strftime("%Y-%m-%d")
+    end = data_end()
     DATA_DIR.mkdir(exist_ok=True)
     for root in roots:
         print(f"downloading {root} {schema} ...", flush=True)

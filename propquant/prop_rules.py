@@ -197,3 +197,104 @@ def simulate_account(
 
     out.final_balance = balance
     return out
+
+
+@dataclass(frozen=True)
+class RiskPolicy:
+    """Cushion-scaled sizing + buffer-first payout policy.
+
+    The daily P&L stream is assumed linear in per-trade risk (contract
+    rounding ignored — an approximation, stated in reports). Each day
+    trades at `k` x base risk where
+
+        k = clip(kappa * (balance - floor) / max_trailing_dd, k_min, k_max)
+
+    i.e. risk is proportional to the *actual* remaining distance to the
+    bust line. Payouts are taken at month end only once the eval is
+    passed AND the post-payout balance retains `buffer` above the floor.
+    """
+    kappa: float = 1.0        # aggressiveness: risk multiple per DD-unit
+    k_min: float = 0.25       # never trade below this multiple of base
+    k_max: float = 8.0        # cap (also caps broker position limits)
+    buffer: float = 2_000.0   # retained cushion required after a payout
+
+
+def simulate_account_policy(
+    daily: pd.DataFrame,
+    rules: PropRules,
+    policy: RiskPolicy,
+    monthly_payout_target: float,
+) -> AccountOutcome:
+    """simulate_account with cushion-proportional risk scaling.
+
+    `daily` holds base-risk pnl/min_excursion/max_excursion columns; each
+    day's row is scaled by that day's k before the rules are applied.
+    """
+    balance = 0.0
+    high_water = 0.0
+    floor = -rules.max_trailing_dd
+    out = AccountOutcome(False, None, False, None, 0.0)
+    trading_days_seen = 0
+    daily_pnls_since_payout: list[float] = []
+    n = len(daily)
+    dates = daily.index
+    pnl_a = daily["pnl"].to_numpy(float)
+    lo_a = daily["min_excursion"].to_numpy(float)
+    hi_a = daily["max_excursion"].to_numpy(float)
+
+    for idx in range(n):
+        date = dates[idx]
+        budget = balance - floor
+        k = min(max(policy.kappa * budget / rules.max_trailing_dd,
+                    policy.k_min), policy.k_max)
+        pnl = pnl_a[idx] * k
+        min_exc = lo_a[idx] * k
+        max_exc = hi_a[idx] * k
+        trading_days_seen += 1
+
+        if rules.daily_loss_limit is not None \
+                and -min_exc >= rules.daily_loss_limit:
+            out.daily_limit_hits += 1
+            pnl = max(pnl, -rules.daily_loss_limit)
+            min_exc = -rules.daily_loss_limit
+
+        if balance + min_exc <= floor:
+            out.busted = True
+            out.bust_date = date
+            out.final_balance = floor
+            return out
+
+        if rules.trail_mode is TrailMode.INTRADAY:
+            high_water = max(high_water, balance + max_exc)
+        balance += pnl
+        if rules.trail_mode is TrailMode.EOD:
+            high_water = max(high_water, balance)
+        new_floor = high_water - rules.max_trailing_dd
+        if rules.trail_stops_at_initial:
+            new_floor = min(new_floor, 0.0)
+        floor = max(floor, new_floor)
+
+        daily_pnls_since_payout.append(pnl)
+
+        if (not out.passed_eval
+                and balance >= rules.eval_profit_target
+                and trading_days_seen >= rules.min_trading_days_eval):
+            out.passed_eval = True
+            out.eval_pass_date = date
+
+        is_month_end = (idx == n - 1 or dates[idx + 1].month != date.month)
+        if is_month_end and out.passed_eval and monthly_payout_target > 0:
+            after = balance - monthly_payout_target
+            consistency_ok = True
+            if rules.consistency_pct is not None and daily_pnls_since_payout:
+                gross = sum(p for p in daily_pnls_since_payout if p > 0)
+                best = max(daily_pnls_since_payout)
+                consistency_ok = (gross > 0
+                                  and best / gross <= rules.consistency_pct)
+            if after >= floor + policy.buffer and consistency_ok:
+                out.payouts.append((date, monthly_payout_target))
+                balance = after
+                daily_pnls_since_payout = []
+
+    out.final_balance = balance
+    return out
