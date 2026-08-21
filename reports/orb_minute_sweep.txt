@@ -93,3 +93,24 @@ MYM: 38,052 opening-range rules, minute by minute   [6s]
   Top 50 in-sample rules -> out-of-sample Sharpe: mean -0.75, median -0.74, positive 6%
     null 1/20: best Sharpe  0.87
     null 2/20: best Sharpe  1.43
+    null 3/20: best Sharpe  0.79
+    null 4/20: best Sharpe  0.73
+    null 5/20: best Sharpe  1.12
+    null 6/20: best Sharpe  1.21
+    null 7/20: best Sharpe  1.00
+    null 8/20: best Sharpe  1.01
+    null 9/20: best Sharpe  1.00
+    null 10/20: best Sharpe  0.90
+    null 11/20: best Sharpe  1.12
+    null 12/20: best Sharpe  1.18
+    null 13/20: best Sharpe  0.81
+    null 14/20: best Sharpe  1.05
+    null 15/20: best Sharpe  0.67
+    null 16/20: best Sharpe  0.83
+    null 17/20: best Sharpe  0.94
+    null 18/20: best Sharpe  0.51
+    null 19/20: best Sharpe  1.19
+    null 20/20: best Sharpe  1.04
+
+  Same sweep on SHUFFLED-PATH days: best Sharpe mean 0.97, 95th pct 1.22, max 1.43
+  Reality-check p-value   1.000   -> indistinguishable from luck

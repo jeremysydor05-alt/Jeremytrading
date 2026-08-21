@@ -244,6 +244,72 @@ the validated framework, the real data, and a search process that
 catches its own overfitting — which is what found all four results
 above.
 
+
+## 2026-08-21 — Entry 4: minute-resolution ORB sweep (Jeremy's specification)
+
+Objection raised, and it was fair: earlier searches used coarse grids
+(15-minute), so "09:30-09:45" was tested but "09:31-09:46" was not. The
+request was to sweep every start minute and every range length.
+
+Space per market: every start minute 08:30-11:00 CT (151) x range length
+5-25 min (21) x direction (both/long/short) x exit rule (hold to 14:55,
+or 30/60/120 min after entry) = **38,052 rules**, 152,208 across four
+equity index futures. Genuine breakout entries (first close beyond the
+range after it closes), vol-normalised sizing, costs charged.
+
+### A null that had to be fixed first
+
+The first null reordered each day's minute returns in place. That is
+wrong, and the symptom was that it beat real data every single time: an
+in-place reorder preserves the day's *total* move, so once price has run
+up the remaining move to the close is mechanically smaller. It fabricates
+mean reversion, which a 38,052-rule search immediately harvests. A null
+containing exploitable structure of its own is not a null.
+
+Replaced with a block bootstrap (15-minute blocks) over pooled minute
+returns with no daily total imposed, and each synthetic bar dressed in a
+real upper/lower wick sampled at random. Such a day cannot relate its
+opening range to anything that follows.
+
+### Results
+
+| market | best real Sharpe | null best (mean / max) | p | top-50 OOS |
+|---|---|---|---|---|
+| MNQ | 0.92 (09:32 + 10min) | 1.26 / 1.71 | 1.000 | -0.20, 40% pos |
+| MES | 0.60 (08:37 + 5min)  | 0.95 / 1.22 | 0.950 | -0.11, 38% pos |
+| M2K | 0.54 (08:37 + 5min)  | 0.86 / 1.15 | 0.900 | -0.32, 20% pos |
+| MYM | 0.42 (10:42 + 8min)  | 0.97 / 1.43 | 1.000 | -0.75, 6% pos |
+
+In every market the best of 38,052 real-data rules is *below* the average
+best that the identical search extracts from data containing no intraday
+structure at all. Not one p-value is close to significant. And the top 50
+in-sample rules have negative mean out-of-sample Sharpe in all four
+markets — in the Dow's case, 6% of them are positive.
+
+Note on comparability, stated plainly: surrogate days have more uniform
+volatility than real ones (pooling mixes calm and violent regimes), which
+plausibly makes high Sharpe slightly easier to reach there. So the exact
+gap between real and null should not be over-read. What is not sensitive
+to that caveat: a search of this size reliably produces Sharpe > 1
+backtests from structureless data, and the real winners lose money
+out-of-sample.
+
+### What this closes
+
+The "scan every possible window" family is now measured at full minute
+resolution, not approximated. Combined with Entry 3, four independent
+lines of evidence agree that price-and-time rules on liquid equity index
+futures carry no tradeable edge at retail costs: hold-out inversion,
+failure to generalise across indexes, walk-forward losing to a random
+control, and now two reality checks over 174,672 rules.
+
+Untested spaces that this family structurally cannot reach, and which
+would need genuinely different inputs: order-flow microstructure (book
+imbalance, signed trade flow — available from the same Databento
+account), cross-asset or scheduled-event conditioning, and execution
+quality rather than prediction (several strategies here had real gross
+edges destroyed by cost drag).
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K
