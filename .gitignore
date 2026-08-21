@@ -9,3 +9,4 @@ reports/*.html
 *.parquet
 *.csv.gz
 data/*.log
+reports/interval_reality_check.txt
