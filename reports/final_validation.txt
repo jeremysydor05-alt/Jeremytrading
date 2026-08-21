@@ -1,0 +1,39 @@
+==============================================================================
+PER-LEG: in-sample (2019-2023) vs HOLD-OUT (2024+), net of costs
+==============================================================================
+MNQ_rth_orb5
+  in-sample              days  1290  pnl/yr $   6,217  sharpe  1.21  maxDD $  -6,685  worst day $   -545
+  HOLD-OUT               days   678  pnl/yr $  -2,196  sharpe -0.50  maxDD $  -7,868  worst day $   -463
+  2x costs, hold-out     days   678  pnl/yr $  -2,822  sharpe -0.64  maxDD $  -8,936  worst day $   -471
+MNQ_eu_orb30
+  in-sample              days  1292  pnl/yr $   3,978  sharpe  0.70  maxDD $  -8,762  worst day $ -2,464
+  HOLD-OUT               days   680  pnl/yr $  -2,454  sharpe -0.48  maxDD $ -15,818  worst day $ -1,102
+  2x costs, hold-out     days   680  pnl/yr $  -4,114  sharpe -0.81  maxDD $ -18,742  worst day $ -1,123
+==============================================================================
+PORTFOLIO (equal-risk sum)
+==============================================================================
+  in-sample              days  1292  pnl/yr $  10,186  sharpe  1.33  maxDD $  -9,142  worst day $ -2,464
+  HOLD-OUT               days   680  pnl/yr $  -4,644  sharpe -0.68  maxDD $ -18,670  worst day $ -1,102
+  full period            days  1972  pnl/yr $   5,072  sharpe  0.69  maxDD $ -18,670  worst day $ -2,464
+  full 2x costs          days  1972  pnl/yr $   1,680  sharpe  0.23  maxDD $ -24,400  worst day $ -2,477
+  yearly:  {2019: '$7,325', 2020: '$10,598', 2021: '$16,731', 2022: '$3,899', 2023: '$13,670', 2024: '$-1,226', 2025: '$-9,387', 2026: '$-1,919'}
+==============================================================================
+POLICY MONTE CARLO (block bootstrap, 15-month horizon, 2000 sims)
+payout target = 4% of nominal/month; steady = months 4-15
+==============================================================================
+topstep_50k   k=0.50 full     P(bust) 44.9%  P(pass) 47.5%  P(9/12 strict)  0.2%  P(9/12 steady)  0.9%  medPaid $      0
+topstep_50k   k=0.50 holdout  P(bust) 89.0%  P(pass) 11.1%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0
+topstep_50k   k=1.00 full     P(bust) 72.9%  P(pass) 48.1%  P(9/12 strict)  5.5%  P(9/12 steady) 10.1%  medPaid $      0
+topstep_50k   k=1.00 holdout  P(bust) 96.5%  P(pass) 18.4%  P(9/12 strict)  0.9%  P(9/12 steady)  1.8%  medPaid $      0
+topstep_50k   k=2.00 full     P(bust) 73.6%  P(pass) 44.2%  P(9/12 strict) 19.9%  P(9/12 steady) 22.8%  medPaid $      0
+topstep_50k   k=2.00 holdout  P(bust) 90.3%  P(pass) 25.1%  P(9/12 strict)  7.3%  P(9/12 steady)  7.2%  medPaid $      0
+topstep_50k   k=3.00 full     P(bust) 71.2%  P(pass) 40.8%  P(9/12 strict) 26.2%  P(9/12 steady) 26.0%  medPaid $      0
+topstep_50k   k=3.00 holdout  P(bust) 85.7%  P(pass) 26.2%  P(9/12 strict) 11.9%  P(9/12 steady) 10.7%  medPaid $      0
+apex_50k      k=0.50 full     P(bust) 33.8%  P(pass) 47.6%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0
+apex_50k      k=0.50 holdout  P(bust) 83.1%  P(pass)  9.6%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0
+apex_50k      k=1.00 full     P(bust) 70.4%  P(pass) 47.9%  P(9/12 strict)  0.0%  P(9/12 steady)  0.1%  medPaid $      0
+apex_50k      k=1.00 holdout  P(bust) 96.7%  P(pass) 16.4%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0
+apex_50k      k=2.00 full     P(bust) 89.3%  P(pass) 44.5%  P(9/12 strict)  0.1%  P(9/12 steady)  0.1%  medPaid $      0
+apex_50k      k=2.00 holdout  P(bust) 99.2%  P(pass) 23.2%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0
+apex_50k      k=3.00 full     P(bust) 95.1%  P(pass) 32.5%  P(9/12 strict)  0.2%  P(9/12 steady)  0.1%  medPaid $      0
+apex_50k      k=3.00 holdout  P(bust) 99.5%  P(pass) 20.2%  P(9/12 strict)  0.0%  P(9/12 steady)  0.0%  medPaid $      0

@@ -112,3 +112,82 @@ def test_policy_simulator_hand_scenario():
     assert len(out.payouts) == 1 and out.payouts[0][1] == 500.0
     assert out.busted and str(out.bust_date.date()) == "2024-02-02"
     assert out.final_balance == 0.0  # floor at bust
+
+
+def test_daily_circuit_breaker_caps_loss_and_excursion():
+    from propquant.prop_rules import (PropRules, RiskPolicy, TrailMode,
+                                      simulate_account_policy)
+    rules = PropRules(name="t", account_size=50_000, eval_profit_target=3_000,
+                      max_trailing_dd=2_000, trail_mode=TrailMode.EOD,
+                      daily_loss_limit=None, trail_stops_at_initial=True,
+                      consistency_pct=None)
+    # one huge losing day that would otherwise bust the account outright
+    daily = pd.DataFrame(
+        {"pnl": [-1_900.0], "min_excursion": [-1_900.0],
+         "max_excursion": [0.0]},
+        index=pd.to_datetime(["2024-03-01"]))
+
+    # without a breaker: cushion 2000, k=1, dip -1900 -> survives barely
+    no_brake = simulate_account_policy(
+        daily, rules, RiskPolicy(kappa=1.0, buffer=0.0), 0.0)
+    assert not no_brake.busted
+    assert no_brake.final_balance == pytest.approx(-1_900.0)
+
+    # with a 20% breaker: trigger = 0.2 * 2000 = 400, capped at
+    # -400 * 1.25 = -500. The day's loss stops there.
+    braked = simulate_account_policy(
+        daily, rules,
+        RiskPolicy(kappa=1.0, buffer=0.0, daily_stop_frac=0.2), 0.0)
+    assert not braked.busted
+    assert braked.final_balance == pytest.approx(-500.0)
+
+
+def test_daily_breaker_never_worsens_a_shallow_day():
+    from propquant.prop_rules import (PropRules, RiskPolicy, TrailMode,
+                                      simulate_account_policy)
+    rules = PropRules(name="t", account_size=50_000, eval_profit_target=3_000,
+                      max_trailing_dd=2_000, trail_mode=TrailMode.EOD,
+                      daily_loss_limit=None, trail_stops_at_initial=True,
+                      consistency_pct=None)
+    # dip just past the trigger (-420) but shallower than the overshoot
+    # cap (-500): the day must be left exactly as it was.
+    daily = pd.DataFrame(
+        {"pnl": [-420.0], "min_excursion": [-420.0], "max_excursion": [0.0]},
+        index=pd.to_datetime(["2024-03-01"]))
+    out = simulate_account_policy(
+        daily, rules,
+        RiskPolicy(kappa=1.0, buffer=0.0, daily_stop_frac=0.2), 0.0)
+    assert out.final_balance == pytest.approx(-420.0)
+
+
+def test_breaker_floor_keeps_bust_possible():
+    """The circuit breaker must not make busting mathematically impossible.
+
+    Without a single-trade floor, a cushion-proportional loss cap shrinks
+    with the cushion and the account survives any losing streak. With the
+    floor, a long enough streak at minimum size still busts.
+    """
+    from propquant.prop_rules import (PropRules, RiskPolicy, TrailMode,
+                                      simulate_account_policy)
+    rules = PropRules(name="t", account_size=50_000, eval_profit_target=3_000,
+                      max_trailing_dd=2_000, trail_mode=TrailMode.EOD,
+                      daily_loss_limit=None, trail_stops_at_initial=True,
+                      consistency_pct=None)
+    # 400 consecutive maximally-bad days
+    n = 400
+    daily = pd.DataFrame(
+        {"pnl": [-10_000.0] * n, "min_excursion": [-10_000.0] * n,
+         "max_excursion": [0.0] * n},
+        index=pd.bdate_range("2024-01-01", periods=n))
+
+    no_floor = simulate_account_policy(
+        daily, rules,
+        RiskPolicy(kappa=1.0, k_min=0.25, buffer=0.0, daily_stop_frac=0.2,
+                   base_trade_risk=0.0), 0.0)
+    assert not no_floor.busted        # the artifact this floor exists to kill
+
+    with_floor = simulate_account_policy(
+        daily, rules,
+        RiskPolicy(kappa=1.0, k_min=0.25, buffer=0.0, daily_stop_frac=0.2,
+                   base_trade_risk=300.0), 0.0)
+    assert with_floor.busted

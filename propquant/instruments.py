@@ -37,6 +37,14 @@ INSTRUMENTS: dict[str, Instrument] = {
     "MES": Instrument("MES", "Micro E-mini S&P 500", 0.25, 1.25, 1.20, 1.0),
     "NQ": Instrument("NQ", "E-mini Nasdaq-100", 0.25, 5.00, 4.50, 1.5),
     "MNQ": Instrument("MNQ", "Micro E-mini Nasdaq-100", 0.25, 0.50, 1.20, 1.5),
+    # Russell 2000 and Dow — the other two US equity index futures. Used
+    # to test whether the opening-breakout effect is real market
+    # structure or a Nasdaq-specific fluke. Micros are thinner than
+    # MES/MNQ, so slippage is assumed higher.
+    "RTY": Instrument("RTY", "E-mini Russell 2000", 0.10, 5.00, 4.50, 1.5),
+    "M2K": Instrument("M2K", "Micro Russell 2000", 0.10, 0.50, 1.20, 2.0),
+    "YM": Instrument("YM", "E-mini Dow", 1.00, 5.00, 4.50, 1.5),
+    "MYM": Instrument("MYM", "Micro Dow", 1.00, 0.50, 1.20, 2.0),
     "CL": Instrument("CL", "Crude Oil WTI", 0.01, 10.00, 5.00, 1.5),
     "MCL": Instrument("MCL", "Micro Crude Oil", 0.01, 1.00, 1.50, 1.5),
     "GC": Instrument("GC", "Gold", 0.10, 10.00, 5.00, 1.5),

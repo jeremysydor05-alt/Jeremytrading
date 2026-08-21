@@ -217,6 +217,28 @@ class RiskPolicy:
     k_min: float = 0.25       # never trade below this multiple of base
     k_max: float = 8.0        # cap (also caps broker position limits)
     buffer: float = 2_000.0   # retained cushion required after a payout
+    daily_stop_frac: float | None = None
+    """Self-imposed daily circuit breaker: stop trading for the day once
+    open equity is down this fraction of the *remaining cushion*
+    (balance - floor). None disables it.
+
+    Modelled by capping the day's loss when the intraday excursion
+    breaches the level, with `daily_stop_overshoot` extra to account for
+    the fact that you cannot always exit exactly at the trigger (gaps,
+    slippage on the flatten). The overshoot keeps this conservative.
+    """
+    daily_stop_overshoot: float = 1.25
+    base_trade_risk: float = 0.0
+    """Dollar risk of ONE trade at base sizing (k = 1).
+
+    Without this the circuit breaker is a Zeno's paradox: a loss cap
+    proportional to the remaining cushion shrinks as the cushion shrinks,
+    so the account can never actually bust. In reality you cannot size
+    below one contract, and you cannot stop out mid-trade before your
+    stop is hit — so the effective daily cap is floored at the current
+    size's single-trade risk (k * base_trade_risk). Set this to the
+    strategy's per-trade risk or the breaker's bust numbers are fiction.
+    """
 
 
 def simulate_account_policy(
@@ -251,6 +273,20 @@ def simulate_account_policy(
         min_exc = lo_a[idx] * k
         max_exc = hi_a[idx] * k
         trading_days_seen += 1
+
+        # --- self-imposed daily circuit breaker (before the firm's DLL)
+        if policy.daily_stop_frac is not None:
+            trigger = max(policy.daily_stop_frac * budget,
+                          k * policy.base_trade_risk)
+            if trigger > 0 and -min_exc >= trigger:
+                # you flatten at the trigger, so neither the realized loss
+                # nor the equity dip goes beyond it (plus the overshoot).
+                # max_exc is left untouched: the day's peak may have
+                # happened before the breaker fired, and leaving it high
+                # is the conservative choice for intraday-trailing firms.
+                capped = -trigger * policy.daily_stop_overshoot
+                pnl = max(pnl, capped)
+                min_exc = max(min_exc, capped)
 
         if rules.daily_loss_limit is not None \
                 and -min_exc >= rules.daily_loss_limit:

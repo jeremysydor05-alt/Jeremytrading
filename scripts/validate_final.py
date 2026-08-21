@@ -32,21 +32,32 @@ OOS_START = pd.Timestamp("2024-01-01", tz="America/Chicago")
 # ---- frozen legs (filled ONLY from in-sample evidence) --------------------
 # name -> (micro instrument, data root, ORB kwargs, flat_minute)
 LEGS = {
-    "MNQ_orb5_gapw_trendw": (
-        "MNQ", "NQ",
+    # RTH leg: 5-minute opening range, traded only with the overnight gap
+    # direction and the 20-day trend.
+    "MNQ_rth_orb5": (
+        "MNQ", "NQ_1m_cont",
         dict(open_minutes=5, gap_mode="with", trend_mode="with",
              stop_atr=0.35, risk_dollars=300, max_contracts=60),
         14 * 60 + 55),
+    # European-session leg: 30-minute opening range from 02:00 CT, trend
+    # aligned, flat by 07:30 CT. Uncorrelated with the RTH leg in-sample
+    # (rho = -0.01).
+    "MNQ_eu_orb30": (
+        "MNQ", "NQ_1m_eu",
+        dict(open_minutes=30, trend_mode="with", session_open=2 * 60,
+             entry_cutoff=6 * 60, exit_minute=7 * 60 + 30,
+             risk_dollars=300, max_contracts=60),
+        7 * 60 + 30),
 }
 
 
-def leg_daily(sym: str, root: str, kw: dict, flat_minute: int,
+def leg_daily(sym: str, series: str, kw: dict, flat_minute: int,
               cost_mult: float = 1.0) -> pd.DataFrame:
     inst = INSTRUMENTS[sym]
     if cost_mult != 1.0:
         inst = replace(inst, slippage_ticks=inst.slippage_ticks * cost_mult,
                        commission_rt=inst.commission_rt * cost_mult)
-    cont = pd.read_parquet(DATA_DIR / f"{root}_1m_cont.parquet")
+    cont = pd.read_parquet(DATA_DIR / f"{series}.parquet")
     strat = ORB(inst.point_value, **kw)
     return run_intraday(cont, strat, inst, flat_minute=flat_minute)
 
@@ -105,24 +116,24 @@ def main():
     print("payout target = 4% of nominal/month; steady = months 4-15")
     print("=" * 78)
     for firm_key, payout in (("topstep_50k", 2000.0),
-                             ("topstep_100k", 4000.0),
                              ("apex_50k", 2000.0)):
         rules = FIRMS[firm_key]
-        for kappa in (0.5, 0.75, 1.0, 1.5):
-            for buffer in (1500.0, 3000.0):
-                pol = RiskPolicy(kappa=kappa, k_min=0.25, k_max=8.0,
-                                 buffer=buffer)
-                for tag, dd in (("full", port), ("holdout",
-                                port[port.index >= OOS_START.tz_localize(None)])):
-                    mc = monte_carlo_policy(dd, rules, pol, payout,
-                                            n_sims=2000)
-                    print(f"{firm_key:13s} k={kappa:4.2f} buf=${buffer:>6,.0f}"
-                          f" {tag:7s}  P(bust) {mc.p_bust_15m:5.1%}"
-                          f"  P(pass) {mc.p_pass_eval:5.1%}"
-                          f"  P(9/12 strict) {mc.p_strict:5.1%}"
-                          f"  P(9/12 steady) {mc.p_steady:5.1%}"
-                          f"  medPaid ${mc.median_total_paid:>7,.0f}",
-                          flush=True)
+        for kappa in (0.5, 1.0, 2.0, 3.0):
+            pol = RiskPolicy(kappa=kappa, k_min=0.25, k_max=8.0,
+                             buffer=2000.0, daily_stop_frac=0.20,
+                             daily_stop_overshoot=1.5,
+                             base_trade_risk=300.0)
+            for tag, dd in (("full", port),
+                            ("holdout",
+                             port[port.index >= OOS_START.tz_localize(None)])):
+                mc = monte_carlo_policy(dd, rules, pol, payout, n_sims=2000)
+                print(f"{firm_key:13s} k={kappa:4.2f} {tag:7s}"
+                      f"  P(bust) {mc.p_bust_15m:5.1%}"
+                      f"  P(pass) {mc.p_pass_eval:5.1%}"
+                      f"  P(9/12 strict) {mc.p_strict:5.1%}"
+                      f"  P(9/12 steady) {mc.p_steady:5.1%}"
+                      f"  medPaid ${mc.median_total_paid:>7,.0f}",
+                      flush=True)
 
 
 if __name__ == "__main__":
