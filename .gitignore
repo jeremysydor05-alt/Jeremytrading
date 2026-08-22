@@ -5,6 +5,10 @@ data/
 __pycache__/
 *.pyc
 .pytest_cache/
-reports/*.html
 *.parquet
 *.csv.gz
+
+# Generated report output (rebuild with scripts/export_orb_web.py).
+# The hand-written template it is built from IS tracked.
+reports/orb_report.html
+reports/orb_data.json

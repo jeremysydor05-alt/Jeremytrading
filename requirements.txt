@@ -1,4 +1,6 @@
 databento>=0.39
 pandas>=2.0
 numpy>=1.24
+numba>=0.59
+pyarrow>=14.0
 pytest>=7.0

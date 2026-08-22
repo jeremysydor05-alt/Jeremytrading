@@ -64,6 +64,36 @@ python -m pytest tests/ -q         # verify the engine before trusting it
 python scripts/run_research.py     # requires downloaded data
 ```
 
+## The opening-range window sweep
+
+`propquant/orb_sweep.py` answers a narrower, purely empirical question:
+across **every** opening range that can be drawn on a 24-hour session —
+all 1,380 start minutes × every length from 2 to 30 minutes — which one
+produces the biggest run after the first 1-minute candle closes outside
+the range?
+
+```bash
+export DATABENTO_API_KEY=db-...
+python scripts/download_orb_data.py --estimate    # cost check first
+python scripts/download_orb_data.py --yes         # ES + NQ, 1-min, 4y
+PYTHONPATH=. python scripts/run_orb_sweep.py      # the sweep + tables
+PYTHONPATH=. python scripts/orb_validate.py       # is the winner real?
+PYTHONPATH=. python scripts/export_orb_web.py     # build the HTML report
+```
+
+The sweep is ~41 M window-sessions per instrument and runs in about a
+second under numba. Before trusting it, the kernel is checked against an
+independently written brute-force implementation across 120 random
+windows × 60 real sessions (0 mismatches) plus 15 hand-computed unit
+tests.
+
+**Finding:** it is the minute the range *ends* that matters, not when it
+starts and emphatically not how long it is — end-minute explains 98.1% of
+the variance in average run on ES, range length 0.26%. See
+`RESEARCH_LOG.md` for the numbers, the out-of-sample checks, and the
+reasons the single winning window should be read as a band rather than a
+magic minute.
+
 ## Status
 
 See `RESEARCH_LOG.md` for the running log of what has been tried and
