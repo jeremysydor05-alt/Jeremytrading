@@ -4,6 +4,70 @@ Honest running record. Every entry states what was done, what the
 numbers were, and what is still unknown. Nothing is deleted to make the
 history look cleaner.
 
+## 2026-08-22 — Entry 2: how long ES breakouts stay outside the range
+
+**Question:** on average, when does the candle close back inside the range
+after an ES opening-range breakout?
+
+**Method:** `propquant/orb_sweep.py::per_session_timing` records the
+breakout slot, the re-entry slot and a censoring flag per session;
+`scripts/orb_return_time.py` reports it. Two measurement traps, both
+handled rather than ignored:
+
+1. **Right-censoring.** Runs that never re-enter are truncated at the
+   session close, so their duration is a lower bound. Reported separately,
+   plus a Kaplan-Meier median (`km_median`) that uses them correctly.
+2. **Runway confound.** A raw "never returned" rate is not comparable
+   across the clock — a 16:30 breakout has under 30 minutes before the
+   close. Fixed 60/120-minute horizons, restricted to sessions with that
+   much session left, remove the artefact.
+
+**Result — the median is 3 minutes, and it is flat across the whole clock:**
+
+| window | median (obs) | KM median | mean* | never returns | still out @120m |
+|---|---|---|---|---|---|
+| 09:42–09:49 (winner) | **3 min** | 4 min | 62.3 | 10.5% | 15.2% |
+| 09:30–09:45 (classic) | 3 min | 4 min | 55.1 | 8.5% | 13.6% |
+| 03:00–03:15 | 3 min | 3 min | 50.0 | 1.9% | 10.3% |
+| 18:00–18:15 | 3 min | 3 min | 73.4 | 2.1% | 8.8% |
+
+\* mean with non-returns capped at the session close.
+
+Every 30-minute bucket from 18:00 to 16:30 has an observed median of 2–3
+minutes and a KM median of 3–4. Time of day does **not** change how fast
+price comes back.
+
+**The mean of 62 minutes is an artefact of the tail** — 68% of it is
+contributed by the 10.5% of sessions that never return at all. Among
+sessions that do return the mean is 21.9 minutes and the median is 3.
+Do not quote the mean.
+
+**Where the runs actually come from** (winner, by how long price stayed out):
+
+| stayed out | sessions | mean run | share of all run |
+|---|---|---|---|
+| 1 min | 278 (27%) | 1.25 pts | 3.0% |
+| 2–5 min | 314 (30%) | 2.81 pts | 7.6% |
+| 6–30 min | 203 (20%) | 6.89 pts | 12.1% |
+| 31+ min | 129 (13%) | 21.41 pts | 23.8% |
+| never returned | 108 (10.5%) | 57.33 pts | **53.5%** |
+
+**Correction to a tempting reading of Entry 1.** The raw "never returns"
+rate looks like it jumps 7x at the open (8.5% vs 1.2% overnight), but
+that is mostly the runway confound: overnight windows have 20+ hours for
+price to come back, the 09:30 window has 7.5. At a matched 120-minute
+horizon the gap shrinks to ~11.9% vs ~7.5% — real, but ~1.5x, not 7x.
+So the open's larger runs are mostly a **volatility** effect (price
+travels further in the same 3 minutes), not a "stays outside longer"
+effect. Consistent with Entry 1's mean_r being *lower* at the open (1.07)
+than overnight (1.48).
+
+**Practical consequence:** 57% of these breakouts are back inside within
+5 minutes and contribute ~11% of the total move. Any strategy built on
+this has to survive a majority of fast failures to collect the 10% of
+sessions that carry half the P&L — which is a statement about stop
+placement and position sizing, and is the next thing to test.
+
 ## 2026-08-22 — Entry 1: data access unblocked; exhaustive ORB window sweep
 
 **Question asked:** across every possible opening range on a 24-hour

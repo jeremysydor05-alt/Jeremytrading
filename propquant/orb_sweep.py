@@ -355,3 +355,117 @@ def results_frame(acc, min_len=2):
             "bo_rate", "mean_pts", "se_pts", "mean_pct", "mean_r", "mean_range_pts",
             "mean_bars_to_bo", "mean_run_bars", "long_share", "eod_share"]
     return df[cols].reset_index(drop=True)
+
+
+@njit(cache=True)
+def timing_for_combos(high, low, close, first_valid, n_valid, starts, lens,
+                      bo_slot, end_slot, censored):
+    """Per-session breakout and range-re-entry slots for specific combos.
+
+    Mirrors the sweep kernel exactly, but records *when* things happened
+    rather than how far price went. All three outputs are [n_combos,
+    n_sessions] int arrays pre-filled with -1; a session with no valid
+    setup or no breakout is left at -1.
+
+    ``censored`` is 1 when price never closed back inside the range and the
+    run was truncated by the session close. Those sessions have a *lower
+    bound* on the return time, not an observation of it -- averaging them
+    in as if they were real returns is the main way to get this number
+    wrong, so they are flagged rather than silently mixed in.
+    """
+    for ci in range(starts.shape[0]):
+        s = starts[ci]
+        L = lens[ci]
+        for d in range(high.shape[0]):
+            fv = first_valid[d]
+            nv = n_valid[d]
+            if s < fv or s + L >= nv:
+                continue
+            H = high[d, s]
+            Lo = low[d, s]
+            for t in range(s + 1, s + L):
+                if high[d, t] > H:
+                    H = high[d, t]
+                if low[d, t] < Lo:
+                    Lo = low[d, t]
+            if not (H > Lo):
+                continue
+            j = -1
+            direction = 0
+            for t in range(s + L, nv):
+                c = close[d, t]
+                if c > H:
+                    j = t
+                    direction = 1
+                    break
+                if c < Lo:
+                    j = t
+                    direction = -1
+                    break
+            if j < 0:
+                continue
+            end = nv - 1
+            cens = 1
+            if direction == 1:
+                for t in range(j + 1, nv):
+                    if close[d, t] <= H:
+                        end = t
+                        cens = 0
+                        break
+            else:
+                for t in range(j + 1, nv):
+                    if close[d, t] >= Lo:
+                        end = t
+                        cens = 0
+                        break
+            bo_slot[ci, d] = j
+            end_slot[ci, d] = end
+            censored[ci, d] = cens
+
+
+def per_session_timing(high, low, close, first_valid, n_valid, combos):
+    """combos: iterable of (start_slot, length).
+
+    Returns (bo_slot, end_slot, censored), each [n_combos, n_sessions], -1
+    where the session produced no breakout.
+    """
+    starts = np.asarray([c[0] for c in combos], dtype=np.int64)
+    lens = np.asarray([c[1] for c in combos], dtype=np.int64)
+    shape = (len(starts), high.shape[0])
+    bo = np.full(shape, -1, dtype=np.int64)
+    end = np.full(shape, -1, dtype=np.int64)
+    cens = np.full(shape, -1, dtype=np.int64)
+    timing_for_combos(high, low, close, first_valid, n_valid, starts, lens,
+                      bo, end, cens)
+    return bo, end, cens
+
+
+def km_median(durations, censored):
+    """Kaplan-Meier median of the return time, honouring right-censoring.
+
+    Runs that never re-entered the range are censored at the session close,
+    so the plain median of observed returns is biased low. The KM estimator
+    uses the censored observations for what they do tell us -- that the
+    return time exceeded that bound -- and returns NaN when the survival
+    curve never reaches 0.5 (i.e. the median is beyond the data).
+    """
+    durations = np.asarray(durations, dtype=float)
+    censored = np.asarray(censored).astype(bool)
+    order = np.argsort(durations, kind="mergesort")
+    d, c = durations[order], censored[order]
+    n = len(d)
+    surv = 1.0
+    at_risk = n
+    i = 0
+    while i < n:
+        t = d[i]
+        tied = d == t
+        events = int((tied & ~c).sum())
+        total = int(tied.sum())
+        if events:
+            surv *= 1.0 - events / at_risk
+            if surv <= 0.5:
+                return float(t)
+        at_risk -= total
+        i += total
+    return float("nan")

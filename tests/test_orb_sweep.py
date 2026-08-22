@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 
 from propquant.orb_sweep import (
-    SLOTS, STAT_NAMES, build_session_grid, per_session_runs, results_frame,
-    slot_to_et, spearman, sweep,
+    SLOTS, STAT_NAMES, build_session_grid, km_median, per_session_runs,
+    per_session_timing, results_frame, slot_to_et, spearman, sweep,
 )
 
 IDX = {name: i for i, name in enumerate(STAT_NAMES)}
@@ -285,3 +285,79 @@ def test_results_frame_means_and_labels():
     assert row["mean_r"] == pytest.approx(0.75)
     assert row["bo_rate"] == pytest.approx(1.0)
     assert row["window_et"] == "18:00-18:02"
+
+
+def test_timing_hand_computed_long():
+    """Same table as test_long_breakout_hand_computed: breakout at slot 2,
+    slot 4 is the first close back inside (10.5 <= range high 11), so the
+    return takes 2 bars and is not censored."""
+    highs = [10, 11, 12, 13, 12, 10, 10, 10, 10, 10]
+    lows = [9, 10, 10, 11, 10, 9, 9, 9, 9, 9]
+    closes = [9.5, 10.5, 11.5, 12.5, 10.5, 9.5, 9.5, 9.5, 9.5, 9.5]
+    bo, end, cens = per_session_timing(*make_session(highs, lows, closes), [(0, 2)])
+    assert bo[0, 0] == 2
+    assert end[0, 0] == 4
+    assert cens[0, 0] == 0
+
+
+def test_timing_marks_censored_when_price_never_returns():
+    """Short breakout that never closes back at/above the range low: the
+    end is pinned to the last slot and the row is flagged censored."""
+    highs = [10, 11, 10, 9, 8, 8]
+    lows = [9, 10, 8, 7, 6, 6]
+    closes = [9.5, 10.5, 8.5, 7.5, 6.5, 6.5]
+    bo, end, cens = per_session_timing(*make_session(highs, lows, closes), [(0, 2)])
+    assert bo[0, 0] == 2
+    assert end[0, 0] == 5          # last valid slot
+    assert cens[0, 0] == 1
+
+
+def test_timing_agrees_with_sweep_durations():
+    """The timing extractor and the aggregate kernel are separate code
+    paths; total duration and censoring counts must match."""
+    rng = np.random.default_rng(11)
+    n_sess, n = 30, 400
+    high = np.full((n_sess, SLOTS), np.nan)
+    low = np.full((n_sess, SLOTS), np.nan)
+    close = np.full((n_sess, SLOTS), np.nan)
+    for d in range(n_sess):
+        mid = 100 + np.cumsum(rng.normal(0, 0.4, n))
+        high[d, :n] = mid + rng.uniform(0.05, 0.8, n)
+        low[d, :n] = mid - rng.uniform(0.05, 0.8, n)
+        close[d, :n] = mid
+    fv = np.zeros(n_sess, np.int32)
+    nv = np.full(n_sess, n, np.int32)
+
+    acc = sweep(high, low, close, fv, nv, 2, 30)
+    combos = [(3, 2), (17, 9), (100, 30), (250, 15)]
+    bo, end, cens = per_session_timing(high, low, close, fv, nv, combos)
+
+    for i, (s, L) in enumerate(combos):
+        li = L - 2
+        ok = bo[i] >= 0
+        assert ok.sum() == acc[IDX["n_bo"], li, s]
+        assert (end[i][ok] - bo[i][ok]).sum() == pytest.approx(acc[IDX["sum_dur"], li, s])
+        assert cens[i][ok].sum() == acc[IDX["n_eod"], li, s]
+
+
+def test_km_median_matches_plain_median_without_censoring():
+    d = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    assert km_median(d, [0]*10) == pytest.approx(np.median(d), abs=1.0)
+
+
+def test_km_median_is_not_dragged_down_by_censoring():
+    """Six real returns at 1-6 min, four runs still going at 3 min. The
+    naive median of all ten values understates; KM must not."""
+    dur = [1, 2, 3, 4, 5, 6, 3, 3, 3, 3]
+    cens = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+    naive = np.median(dur)
+    km = km_median(dur, cens)
+    assert km > naive
+
+
+def test_km_median_nan_when_survival_never_reaches_half():
+    """If almost everything is censored the median is beyond the data and
+    must be reported as unknown rather than invented."""
+    dur = [5, 9, 9, 9, 9, 9, 9, 9, 9, 9]
+    cens = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    assert np.isnan(km_median(dur, cens))
