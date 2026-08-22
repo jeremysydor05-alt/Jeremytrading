@@ -1,0 +1,12 @@
+# Never commit market data or credentials
+data/
+*.env
+.env*
+__pycache__/
+*.pyc
+.pytest_cache/
+reports/*.html
+*.parquet
+*.csv.gz
+data/*.log
+reports/interval_reality_check.txt

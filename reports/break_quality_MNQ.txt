@@ -1,0 +1,52 @@
+/home/user/Jeremytrading/scripts/break_quality.py:99: RuntimeWarning: All-NaN slice encountered
+  mfe = np.nanmax(rel, axis=1)
+/home/user/Jeremytrading/scripts/break_quality.py:100: RuntimeWarning: All-NaN slice encountered
+  mae = np.nanmin(rel, axis=1)
+
+==============================================================================
+MNQ: break quality over 3,926 (start, length) combinations
+==============================================================================
+
+  BY RANGE LENGTH  (averaged over every start minute — robust)
+   len    run    MFE    MAE  MFE/MAE   hold  clean% |  OOS run  OOS clean%
+     5   0.14   0.16  -0.16     1.02    3.8     8.5 |     0.35         9.0
+     7   0.10   0.16  -0.15     1.02    3.8     8.3 |     0.35         8.7
+     8   0.13   0.16  -0.15     1.02    3.8     8.2 |     0.37         8.5
+    10   0.11   0.15  -0.15     1.02    3.9     8.0 |     0.37         8.3
+    12   0.14   0.15  -0.15     1.02    3.9     7.8 |     0.36         8.1
+    15   0.17   0.15  -0.15     1.02    4.0     7.5 |     0.39         7.8
+    20   0.17   0.14  -0.14     1.02    4.0     7.2 |     0.25         7.5
+    25   0.15   0.14  -0.14     1.02    3.9     6.9 |     0.19         7.2
+    30   0.11   0.14  -0.14     1.01    3.9     6.7 |     0.19         7.0
+
+  BY HOUR THE BREAK HAPPENS  (averaged over all ranges — robust)
+   hour CT   run   MFE  MFE/MAE  raw clean%  resolved% |  CONDITIONAL, vol-controlled
+                                                       |   0.5/0.25 (rw 33.3%)  sym (rw 50%)
+      8:00  0.29  0.20     1.01        14.0       55.0 |                  25.5          50.7
+      9:00  0.31  0.17     1.07         9.6       41.8 |                  23.0          53.3
+     10:00  0.02  0.13     0.98         5.7       31.1 |                  18.4          53.0
+     11:00  0.00  0.12     0.97         4.5       27.3 |                  16.5          47.3
+
+  BY RANGE LENGTH, vol-controlled
+   len   0.5/0.25 (rw 33.3%)  sym (rw 50%) |   OOS sym
+     5                  20.7          51.0 |      50.4
+     7                  20.6          51.1 |      50.4
+     8                  20.5          51.2 |      50.4
+    10                  20.4          51.4 |      50.6
+    15                  20.2          51.7 |      51.0
+    20                  20.0          52.2 |      51.8
+    25                  20.0          52.8 |      52.8
+    30                  20.1          53.6 |      53.9
+
+  SINGLE BEST CELLS by in-sample clean% (SELECTED — expect the OOS column to disappoint)
+             range     n   run   MFE  MFE/MAE  clean% |  OOS clean%    drop
+  08:37+05min  1235  0.00  0.21     1.08    16.4 |        17.3    +0.9
+  08:37+06min  1235  1.00  0.21     1.04    16.3 |        17.0    +0.7
+  08:39+05min  1235  0.00  0.21     1.05    16.2 |        16.2    +0.0
+  08:40+05min  1235  1.00  0.21     1.00    16.2 |        16.4    +0.2
+  08:37+07min  1235  0.00  0.21     1.06    16.1 |        16.2    +0.1
+  08:36+08min  1235  0.00  0.21     1.06    16.0 |        15.8    -0.3
+  08:38+05min  1235  1.00  0.21     1.03    16.0 |        16.8    +0.8
+  08:36+07min  1235  1.00  0.21     1.04    16.0 |        16.4    +0.4
+
+  Baseline clean% across ALL cells: in-sample 7.4%, out-of-sample 7.8%
