@@ -38,6 +38,56 @@ cost before anything is spent.
 **Explicitly NOT done:** no synthetic-data "results", no claimed
 performance numbers. There are none to report yet.
 
+## 2026-08-30 — Entry 1: network unblocked; the 3-in-a-row question answered
+
+**Context:** separate question from the prop-firm goal above — *at a strict
+1:1 risk:reward, find a strategy that wins 3 times in a row >50% of the
+time.* Full writeup in `STRATEGY_3_IN_A_ROW.md`.
+
+**Unblocked:** `hist.databento.com` now resolves and authenticates from
+this environment (the Entry 0 blocker is gone). Daily OHLCV cost $0.00 in
+credits. Downloaded 28 CME futures, volume-rolled continuous, 2010-06-07
+to 2026-08-28. Also pulled Shiller's monthly S&P series (1871-2024) for a
+154-year sample, since 16 years cannot test 1-2 year holding periods.
+
+**Result: the bar is cleared.** Requirement is p > 0.5^(1/3) = 79.37%.
+S&P 500 total return, symmetric ±25% bracket, 1871-2024: **83.1% win rate
+(64/77 trades), 61.3% of consecutive 3-trade windows were 3 straight
+wins**, median hold 1.5 years. Block bootstrap puts P(clears 50%) at 90%.
+Out-of-sample (bracket calibrated on 1871-1949, traded 1950-2024): 88.4%
+win rate, 68.3% three-in-a-row. Clears in all five 30-year eras and in
+inflation-adjusted terms (51.5%, the tightest margin in the study).
+
+**Mechanism:** a 1:1 bracket does not imply a 50% win rate. For drift m,
+vol s and bracket ±b, P(win) = 1/(1+exp(-2mb/s²)). Drift grows with t,
+diffusion with √t, so widening the bracket buys win rate with holding
+time. Design equations: b ≈ 1.07·σ·√T and required Sharpe ≈ 0.63/√T.
+Verified against Monte Carlo, and against 28 real futures markets:
+corr(predicted, realised win rate) = **0.982**, MAE 0.021, n=109 cells.
+
+**What does NOT work:** any short holding period. 1 day requires Sharpe
+~10, 1 month ~2.2. Also: only equity indices cleared the bar among the 28
+futures — FX, rates, energy, metals and grains have drift indistinguishable
+from zero, and no bracket width rescues that. The win rate comes from the
+risk premium; the bracket only converts it into a hit rate.
+
+**Negative result (kept, not deleted):** a 28-market vol-targeted futures
+portfolio (risk premia + 12m TSMOM) built to raise Sharpe and shorten
+holds *underperformed* plain S&P buy-and-hold — net Sharpe 0.393 vs 0.643,
+out-of-sample streak probability 9.1%. Trend following had a poor
+2010-2026 and ~5x leverage made costs bite. The naive vehicle won.
+
+**Caveats stated in full:** ~18-month median hold, a loss is a real -25%,
+the Gaussian formula is optimistic at wide brackets (predicts 90.7%,
+delivered 83.1% — markets have fatter tails), and the whole result is a
+bet that the equity risk premium persists. Zero drift ⇒ 50% wins ⇒ 12.5%.
+This is also *not* a prop-firm strategy: a 25% stop cannot coexist with a
+trailing-drawdown evaluation account.
+
+**Tests:** 29 passing, including hand-computed barrier P&L, a
+scramble-the-future lookahead canary on the portfolio builder, and a
+Monte Carlo check that the closed-form win-rate formula matches simulation.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

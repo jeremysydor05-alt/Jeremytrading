@@ -1,0 +1,133 @@
+"""Hand-computed tests for the barrier engine. If these fail, no result below is trustworthy."""
+import numpy as np
+import pytest
+from propquant.barrier import (run_barrier_trades, streak_stats, analytic_p_win,
+                               required_barrier, forward_streak_from_every_start)
+
+
+def test_two_clean_wins():
+    o, d = run_barrier_trades(np.array([0.0, 0.5, 1.0]), b=0.4)
+    assert list(o) == [1, 1] and list(d) == [1, 1]
+
+
+def test_single_loss():
+    o, _ = run_barrier_trades(np.array([0.0, -0.5]), b=0.4)
+    assert list(o) == [-1]
+
+
+def test_unresolved_tail_is_dropped_not_counted():
+    # never travels 0.4 in either direction -> zero completed trades
+    o, _ = run_barrier_trades(np.array([0.0, 0.1, 0.2, 0.1]), b=0.4)
+    assert len(o) == 0
+
+
+def test_chain_restarts_from_exit_level_not_from_zero():
+    # +0.5 (win) then needs to reach 1.0 or 0.0 from 0.5; 0.05 is a loss
+    o, _ = run_barrier_trades(np.array([0.0, 0.5, 0.05]), b=0.4)
+    assert list(o) == [1, -1]
+
+
+def test_streak_counts_overlapping_triples():
+    st = streak_stats(np.array([1, 1, 1, -1, 1]), k=3)
+    assert st["n_windows"] == 3          # (1,1,1) (1,1,-1) (1,-1,1)
+    assert st["n_streaks"] == 1
+    assert st["p_3_streak"] == pytest.approx(1 / 3)
+    assert st["p_win"] == pytest.approx(4 / 5)
+
+
+def test_iid_benchmark_is_p_cubed():
+    st = streak_stats(np.array([1, 1, 1, 1]), k=3)
+    assert st["p_3_iid_benchmark"] == pytest.approx(1.0)
+
+
+def test_analytic_matches_monte_carlo():
+    """The gambler's-ruin formula must match a simulated random walk."""
+    m, s, b = 0.10, 0.10, 0.067          # ~Sharpe 1.0
+    rng = np.random.default_rng(7)
+    dt = 1 / 252
+    wins = 0
+    N = 4000
+    for _ in range(N):
+        x = 0.0
+        for _ in range(20000):
+            x += m * dt + s * np.sqrt(dt) * rng.standard_normal()
+            if x >= b:
+                wins += 1; break
+            if x <= -b:
+                break
+    mc = wins / N
+    assert abs(mc - analytic_p_win(m, s, b)) < 0.02
+
+
+def test_required_barrier_roundtrips():
+    b = required_barrier(0.08, 0.16, 0.7937)
+    assert analytic_p_win(0.08, 0.16, b) == pytest.approx(0.7937, abs=1e-4)
+
+
+def test_no_lookahead_barrier_uses_only_forward_path():
+    """Truncating the future must never change an already-resolved trade."""
+    path = np.cumsum(np.r_[0.0, np.random.default_rng(3).standard_normal(500) * 0.01])
+    full, _ = run_barrier_trades(path, 0.05)
+    part, _ = run_barrier_trades(path[:300], 0.05)
+    assert list(full[:len(part)]) == list(part)
+
+
+def test_forward_streak_all_up_path_is_certain():
+    eq = np.linspace(0, 5, 200)
+    r = forward_streak_from_every_start(eq, b=0.4, k=3, step=10)
+    assert r["p_3_streak"] == 1.0
+
+
+def test_portfolio_has_no_lookahead():
+    """Scrambling the future must not change any past portfolio return.
+
+    Builds the portfolio twice on identical history; the second copy has
+    every return after day 800 replaced with noise. If a weight, a vol
+    estimate or the leverage used future data, the pre-800 net returns
+    would differ.
+    """
+    import pandas as pd
+    from propquant.portfolio import build_portfolio
+    rng = np.random.default_rng(11)
+    idx = pd.bdate_range("2012-01-02", periods=1200)
+    cols = ["ES", "NQ", "ZN", "ZB", "GC", "CL"]
+    base = pd.DataFrame(rng.standard_normal((1200, len(cols))) * 0.01 + 0.0002,
+                        index=idx, columns=cols)
+    alt = base.copy()
+    alt.iloc[800:] = rng.standard_normal((400, len(cols))) * 0.05   # scrambled future
+
+    a = build_portfolio(base)["net"]
+    b = build_portfolio(alt)["net"]
+    common = a.index.intersection(b.index)
+    common = common[common < idx[800]]
+    assert len(common) > 300
+    np.testing.assert_allclose(a.loc[common].values, b.loc[common].values, atol=1e-12)
+
+
+def test_shiller_loads_and_is_sane():
+    """Guards the long-run dataset the headline result rests on."""
+    from propquant.shiller import load_shiller, XLS
+    if not XLS.exists():
+        import pytest as _p
+        _p.skip("shiller.xls not downloaded")
+    d = load_shiller()
+    assert len(d) > 1800                       # ~154 years of months
+    assert str(d.index[0]) == "1871-02"
+    m = d["logtr"].mean() * 12
+    s = d["logtr"].std() * np.sqrt(12)
+    assert 0.06 < m < 0.11                     # long-run equity log drift
+    assert 0.11 < s < 0.18                     # long-run equity vol
+    # total return must beat price-only return (dividends are additive)
+    assert d["logtr"].mean() > np.log(d["P"] / d["P"].shift(1)).mean()
+
+
+def test_wide_bracket_beats_narrow_on_a_drifting_series():
+    """The core claim: on a positive-drift series, widening a 1:1 bracket
+    raises the win rate. If this ever fails, the whole result is wrong."""
+    rng = np.random.default_rng(5)
+    r = rng.standard_normal(200_000) * 0.01 + 0.0004      # Sharpe ~0.63/yr equivalent
+    eq = np.concatenate([[0.0], np.cumsum(r)])
+    ps = [streak_stats(run_barrier_trades(eq, b)[0], 3)["p_win"]
+          for b in (0.02, 0.05, 0.10, 0.20)]
+    assert all(ps[i] < ps[i + 1] for i in range(len(ps) - 1)), ps
+    assert ps[-1] > 0.75

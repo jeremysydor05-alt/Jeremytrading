@@ -64,6 +64,29 @@ python -m pytest tests/ -q         # verify the engine before trusting it
 python scripts/run_research.py     # requires downloaded data
 ```
 
+## Companion study: the 3-in-a-row question
+
+A separate question — *at a strict 1:1 risk:reward, can a strategy win 3
+times in a row more than 50% of the time?* — is answered in
+**[`STRATEGY_3_IN_A_ROW.md`](STRATEGY_3_IN_A_ROW.md)**. Short version:
+yes, and it needs a 79.37% win rate, which is unreachable at any short
+holding period but routine at long ones, because a 1:1 bracket does not
+imply a coin-flip win rate:
+
+    P(win) = 1 / (1 + exp(-2*m*b / s^2))
+
+Widening the bracket buys win rate with holding time. S&P 500 total
+return 1871-2024 with a symmetric ±25% bracket: **83.1% win rate, 61.3%
+of consecutive 3-trade windows were 3 straight wins**, median hold 1.5
+years. The formula was validated against 28 real futures markets
+(corr 0.982). Note that a 25% stop is *incompatible* with the
+trailing-drawdown prop accounts this repo otherwise studies.
+
+```bash
+python scripts/download_streak_data.py   # Shiller + (optional) Databento
+python scripts/run_longrun.py            # the headline result
+```
+
 ## Status
 
 See `RESEARCH_LOG.md` for the running log of what has been tried and
