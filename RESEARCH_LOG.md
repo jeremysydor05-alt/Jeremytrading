@@ -51,12 +51,19 @@ to 2026-08-28. Also pulled Shiller's monthly S&P series (1871-2024) for a
 154-year sample, since 16 years cannot test 1-2 year holding periods.
 
 **Result: the bar is cleared.** Requirement is p > 0.5^(1/3) = 79.37%.
-S&P 500 total return, symmetric ±25% bracket, 1871-2024: **83.1% win rate
-(64/77 trades), 61.3% of consecutive 3-trade windows were 3 straight
-wins**, median hold 1.5 years. Block bootstrap puts P(clears 50%) at 90%.
-Out-of-sample (bracket calibrated on 1871-1949, traded 1950-2024): 88.4%
-win rate, 68.3% three-in-a-row. Clears in all five 30-year eras and in
-inflation-adjusted terms (51.5%, the tightest margin in the study).
+S&P 500 total return 1871-2024, risking 25% to make 25%: **86.4% win rate
+(70/81 trades), 67.1% of consecutive 3-trade windows were 3 straight
+wins**, median hold 1.3 years. Block bootstrap puts P(clears 50%) at 98%.
+Out-of-sample (rule fixed on 1871-1949, traded 1950-2024): 90.5% win rate,
+70.0% three-in-a-row. Clears in all five 30-year eras and after inflation
+(58.8%). ±25% is the narrowest width that clears in *every* era; at ±20%
+the 1871-1900 block fails (38.5%).
+
+**Correctness fix found mid-study:** a bracket symmetric in *log* space is
+not 1:1 in money — ±0.25 in logs is +28.4%/-22.1% in cash, a 1.29:1 trade.
+All barriers are now symmetric in cash (`dollar_bracket`), which is
+asymmetric in log space and slightly harder on the upside. The first pass
+of this analysis had the log-symmetric bug; the numbers above are post-fix.
 
 **Mechanism:** a 1:1 bracket does not imply a 50% win rate. For drift m,
 vol s and bracket ±b, P(win) = 1/(1+exp(-2mb/s²)). Drift grows with t,

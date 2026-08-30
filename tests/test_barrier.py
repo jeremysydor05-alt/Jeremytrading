@@ -131,3 +131,36 @@ def test_wide_bracket_beats_narrow_on_a_drifting_series():
           for b in (0.02, 0.05, 0.10, 0.20)]
     assert all(ps[i] < ps[i + 1] for i in range(len(ps) - 1)), ps
     assert ps[-1] > 0.75
+
+
+def test_dollar_bracket_is_truly_one_to_one_in_cash():
+    """A log-symmetric bracket is NOT 1:1 in money. This guards that bug."""
+    from propquant.barrier import dollar_bracket
+    for q in (0.10, 0.25, 0.40):
+        up, dn = dollar_bracket(q)
+        assert np.exp(up) - 1 == pytest.approx(q)        # target = +q in cash
+        assert np.exp(dn) - 1 == pytest.approx(-q)       # stop   = -q in cash
+        assert abs(dn) > up                              # asymmetric in log space
+    # the bug being guarded: log-symmetric 0.25 pays 1.29x what it risks
+    assert (np.exp(0.25) - 1) / (1 - np.exp(-0.25)) == pytest.approx(1.2840, abs=1e-3)
+
+
+def test_dollar_bracket_trades_resolve_at_the_right_cash_levels():
+    from propquant.barrier import dollar_bracket
+    up, dn = dollar_bracket(0.25)
+    # +25% exactly -> a win; -25% exactly -> a loss
+    o, _ = run_barrier_trades(np.array([0.0, np.log(1.25)]), up, dn)
+    assert list(o) == [1]
+    o, _ = run_barrier_trades(np.array([0.0, np.log(0.75)]), up, dn)
+    assert list(o) == [-1]
+    # -22% is NOT yet a 25% loss, and +24% is not yet a win
+    o, _ = run_barrier_trades(np.array([0.0, np.log(0.78), np.log(1.24)]), up, dn)
+    assert len(o) == 0
+
+
+def test_asymmetric_barriers_are_actually_honoured():
+    """Down barrier must be used, not silently mirrored from the up one."""
+    o, _ = run_barrier_trades(np.array([0.0, -0.20]), b=0.10, b_down=-0.30)
+    assert len(o) == 0                    # -0.20 has not reached -0.30
+    o, _ = run_barrier_trades(np.array([0.0, -0.35]), b=0.10, b_down=-0.30)
+    assert list(o) == [-1]

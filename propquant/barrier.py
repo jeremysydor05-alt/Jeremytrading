@@ -19,14 +19,31 @@ import numpy as np
 import pandas as pd
 
 
-def run_barrier_trades(logequity: np.ndarray, b: float) -> tuple[np.ndarray, np.ndarray]:
-    """Chain non-overlapping +/-b barrier trades along a log-equity path.
+def dollar_bracket(q: float) -> tuple[float, float]:
+    """Log barriers for a bracket that is symmetric in MONEY, not in logs.
+
+    This distinction is the difference between honest 1:1 and a strategy
+    that quietly pays more than it risks. A log-symmetric +/-0.25 bracket
+    is +28.4% / -22.1% in cash -- a 1.29:1 reward:risk, not 1:1. Risking
+    q and targeting q means log barriers of ln(1+q) and ln(1-q), which are
+    deliberately asymmetric in log space.
+    """
+    return float(np.log1p(q)), float(np.log1p(-q))
+
+
+def run_barrier_trades(logequity: np.ndarray, b: float,
+                       b_down: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Chain non-overlapping barrier trades along a log-equity path.
+
+    `b` is the up barrier; `b_down` the (negative) down barrier, defaulting
+    to -b. Pass `*dollar_bracket(q)` for a true 1:1 cash bracket.
 
     Returns (outcomes, durations): outcomes are +1 win / -1 loss, one per
     resolved trade; durations are in bars. An unresolved tail trade is
     dropped (it is not yet a win or a loss -- counting it either way
     would be a lie).
     """
+    lo = -b if b_down is None else b_down
     out, dur, i, n = [], [], 0, len(logequity)
     while i < n - 1:
         e0 = logequity[i]
@@ -35,7 +52,7 @@ def run_barrier_trades(logequity: np.ndarray, b: float) -> tuple[np.ndarray, np.
             d = logequity[j] - e0
             if d >= b:
                 out.append(1); dur.append(j - i); break
-            if d <= -b:
+            if d <= lo:
                 out.append(-1); dur.append(j - i); break
             j += 1
         else:
@@ -64,7 +81,7 @@ def streak_stats(outcomes: np.ndarray, k: int = 3) -> dict:
 
 
 def forward_streak_from_every_start(logequity: np.ndarray, b: float, k: int = 3,
-                                    step: int = 1) -> dict:
+                                    step: int = 1, b_down: float | None = None) -> dict:
     """'If I start on a random day, do my next k trades all win?'
 
     Runs k chained barrier trades from every step-th bar. Overlapping, so
@@ -74,7 +91,7 @@ def forward_streak_from_every_start(logequity: np.ndarray, b: float, k: int = 3,
     n = len(logequity)
     res = []
     for s in range(0, n - 1, step):
-        o, _ = run_barrier_trades(logequity[s:], b)
+        o, _ = run_barrier_trades(logequity[s:], b, b_down)
         if len(o) >= k:
             res.append(bool((o[:k] > 0).all()))
     if not res:
@@ -83,7 +100,7 @@ def forward_streak_from_every_start(logequity: np.ndarray, b: float, k: int = 3,
 
 
 def block_bootstrap_ci(logret: np.ndarray, b: float, k: int = 3, n_boot: int = 400,
-                       block: int = 63, seed: int = 0) -> dict:
+                       block: int = 63, seed: int = 0, b_down: float | None = None) -> dict:
     """Block-bootstrap CI for p_win and P(k-streak).
 
     Resamples blocks of daily returns (preserving short-horizon
@@ -98,7 +115,7 @@ def block_bootstrap_ci(logret: np.ndarray, b: float, k: int = 3, n_boot: int = 4
         idx = rng.integers(0, max(n - block, 1), size=nb)
         path = np.concatenate([logret[i:i + block] for i in idx])[:n]
         eq = np.concatenate([[0.0], np.cumsum(path)])
-        o, _ = run_barrier_trades(eq, b)
+        o, _ = run_barrier_trades(eq, b, b_down)
         st = streak_stats(o, k)
         if not np.isnan(st["p_win"]):
             pw.append(st["p_win"]); ps.append(st[f"p_{k}_streak"])
