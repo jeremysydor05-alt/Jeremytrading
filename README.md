@@ -76,11 +76,12 @@ imply a coin-flip win rate:
     P(win) = 1 / (1 + exp(-2*m*b / s^2))
 
 Widening the bracket buys win rate with holding time. S&P 500 total
-return 1871-2024, risking 25% to make 25% (symmetric in *cash* — a
-log-symmetric bracket is really 1.29:1): **86.4% win rate, and 67.1% of
-consecutive 3-trade windows were 3 straight wins**, median hold 1.3
-years. The formula was validated against 28 real futures markets
-(corr 0.982). Note that a 25% stop is *incompatible* with the
+return 1871-2024, risking 15% to make 15% (symmetric in *cash* — a
+log-symmetric bracket is really 1.29:1): **82.1% win rate, and 60.8% of
+consecutive 3-trade windows were 3 straight wins**, median hold 9
+months. Widening to ±25% raises that to 86.4% / 67.1% for a 16-month
+median hold. The formula was validated against 28 real futures markets
+(corr 0.982). Note that such a stop is *incompatible* with the
 trailing-drawdown prop accounts this repo otherwise studies.
 
 ```bash

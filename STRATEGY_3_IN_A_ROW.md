@@ -98,67 +98,121 @@ bracket only converts a premium you already have into a hit rate.
 
 ## 4. The strategy
 
-> **Hold a broad equity index. Exit at +25% or −25%, whichever comes
+> **Hold a broad equity index. Exit at +15% or −15%, whichever comes
 > first. Re-enter immediately. Repeat.**
 
 Risk and reward are identical in cash, so it is exactly 1:1. Size it so
-that 25% of the position equals the 1R you are willing to lose — if 1R is
-1% of your capital, the position is 4% of your capital.
+that 15% of the position equals the 1R you are willing to lose — if 1R is
+1% of your capital, the position is 6.7% of your capital.
 
 ### Results — S&P 500 total return, 1871–2024 (Shiller), 154 years
 
-| risk = reward | win rate | P(3 in a row) | trades | median hold |
-|---|---|---|---|---|
-| 10% | 75.4% | 50.0% | 256 | 0.4y |
-| 15% | 82.1% | 60.8% | 145 | 0.8y |
-| 20% | 84.1% | 65.7% | 107 | 1.0y |
-| **25%** | **86.4%** | **67.1%** | **81** | **1.3y** |
-| 30% | 89.2% | 73.0% | 65 | 1.9y |
-| 40% | 91.7% | 82.6% | 48 | 2.6y |
-| 50% | 97.1% | 90.9% | 35 | 3.4y |
+| risk = reward | win rate | P(3 in a row) | trades | median hold | clears every era? |
+|---|---|---|---|---|---|
+| 10% | 75.4% | 50.0% | 256 | 0.4y | — (sits *on* the bar) |
+| **15%** | **82.1%** | **60.8%** | **145** | **0.8y** | **yes** |
+| 20% | 84.1% | 65.7% | 107 | 1.0y | no — 1871-1900 fails |
+| 25% | 86.4% | 67.1% | 81 | 1.3y | yes |
+| 30% | 89.2% | 73.0% | 65 | 1.9y | yes |
+| 40% | 91.7% | 82.6% | 48 | 2.6y | not tested |
+| 50% | 97.1% | 90.9% | 35 | 3.4y | not tested |
 
-**At ±25%: 86.4% of trades won (70 of 81), and 67.1% of all consecutive
+**At ±15%: 82.1% of trades won (119 of 145), and 60.8% of all consecutive
 three-trade windows were three straight wins.** The requirement was >50%.
 
-Note the bottom row of the bar: a ±10% bracket lands at exactly 50.0% —
+Note the top row of the sweep: a ±10% bracket lands at exactly 50.0% —
 right *on* the threshold, not above it. The margin only opens up once the
 bracket is wide enough to let drift outrun diffusion.
 
+**A correction.** An earlier draft of this document claimed ±25% was the
+narrowest width clearing every era. That was wrong: only 20% and 25% had
+been tested. ±15% clears every era too, and is nearly twice as fast. The
+pattern is not monotonic in width — ±20% is the odd one out, failing
+1871–1900 on a 15-trade sample — which is exactly why
+`scripts/run_longrun.py` now *computes* that verdict and
+`tests/test_barrier.py::test_which_widths_clear_every_era` pins it,
+instead of anyone reasoning about it in prose.
+
+### Choosing your width
+
+| | ±15% | ±25% |
+|---|---|---|
+| Win rate | 82.1% | 86.4% |
+| Three in a row | 60.8% | 67.1% |
+| Median hold | 9 months | 16 months |
+| Median time for 3 trades | 3.0 years | 5.8 years |
+| Bootstrap P(clears 50%) | 87% | 98% |
+| Worst losing streak | 6 in a row | 4 in a row |
+
+±15% is the default because three trades take a median 3 years rather
+than 5.8. ±25% buys a wider safety margin for twice the wait.
+
 ### Does it survive scrutiny?
 
+At ±15%:
+
 - **Block bootstrap** (24-month blocks, 600 replicates): P(3 in a row)
-  = 68.2%, 90% CI [53.7%, 82.1%]. Probability the true value clears 50%:
-  **98%**.
-- **Out of sample.** Fix the rule using 1871–1949 only (that era's Sharpe
-  of 0.450), then trade 1950–2024 untouched: **90.5% win rate, 70.0%
-  three-in-a-row** across 42 trades.
-- **Every era.** 1871-1900: 100% (8 trades) · 1900-1930: 58.8% ·
-  1930-1960: 66.7% · 1960-1990: 64.3% · 1990-2025: 64.7%. Every
-  30-year block clears, Great Depression included.
-- **After inflation.** Real CPI-deflated returns still clear: 84.3% win
-  rate, **58.8%** three-in-a-row over 70 trades.
+  = 57.7%, 90% CI [46.5%, 68.8%]. Probability the true value clears 50%:
+  **87%**. (At ±25% that rises to 98%.)
+- **Out of sample.** Fix the rule using 1871–1949 only, then trade
+  1950–2024 untouched: **87.5% win rate, 70.0% three-in-a-row** across
+  72 trades.
+- **Every era.** 1871-1900: 56.2% · 1900-1930: 53.6% · 1930-1960: 60.6% ·
+  1960-1990: 58.3% · 1990-2025: 71.9%. Every 30-year block clears,
+  Great Depression included.
+- **After inflation.** Real CPI-deflated returns still clear: 76.4% win
+  rate, **51.4%** three-in-a-row. This is the thinnest margin in the
+  study — if real purchasing power is what you care about, prefer ±25%
+  (58.8%).
 
-±25% is the recommended width because it is the narrowest that clears in
-*every* era — at ±20% the 1871–1900 block fails (38.5%).
+## 5. How to actually run it
 
-## 5. What this costs you, stated plainly
+1. **Pick a broad total-return equity vehicle** — VOO, SPY, VTI or an
+   accumulating equivalent. Not a single stock, not a sector. The
+   evidence is for the broad index and the engine is the equity risk
+   premium.
+2. **Turn on dividend reinvestment.** Not optional bookkeeping: the
+   backtest is *total* return. Measuring +15% on price alone while
+   dividends leak out as cash is a different, worse strategy.
+3. **Size the position:** `position = 1R / 0.15` (≈ 6.7 × 1R). Risking
+   $3,000 means investing $20,000.
+4. **Record the entry basis** — the dollars invested. That number, not
+   the share price, is what you measure against.
+5. **Set both exits on total position value:** sell at ≥ 1.15 × basis
+   (win) or ≤ 0.85 × basis (loss).
+6. **Check monthly, on the last trading day. Do not leave a resting stop
+   order.** The backtest evaluates month-end closes only. A live stop
+   sitting in the market gets picked off by intraday wicks the backtest
+   never saw, which pushes the realised win rate *below* the tested
+   figure.
+7. **On exit, reinvest the full proceeds** at the new basis and repeat.
+   The chain compounds — after a loss the next position is genuinely
+   smaller, and that is what was tested.
+8. **Log each outcome W/L.** Three consecutive Ws is the target event.
 
-1. **Each trade takes about sixteen months.** Three in a row is roughly a
-   four-year commitment. You will not feel like a trader doing this.
-2. **A loss is −25% of the position.** The win rate is high, but 1R is a
-   large, real drawdown, and roughly one trade in seven loses.
-3. **It is a bet that the equity risk premium is real.** That is the whole
-   engine. If forward drift is zero, the win rate collapses to 50% and
-   P(3 in a row) to 12.5%, at any bracket width. The 154-year record is
-   evidence, not a guarantee.
-4. **Stops gap.** Monthly data resolves the June 2007 trade at −34%
-   against a −25% stop, because October–November 2008 gapped straight
-   through it. Real fills will be worse than the table implies.
-5. **This is not a prop-firm strategy.** A 25% stop cannot coexist with a
+## 6. What this costs you, stated plainly
+
+1. **Each trade takes about nine months** (upper quartile 1.4 years, the
+   longest in 154 years ran 5.4 years). Three in a row is a ~3-year
+   commitment. You will not feel like a trader doing this.
+2. **Your stop will not fill at −15%.** Realised losses averaged −19.9%
+   and the worst was **−31.0%**, because month-end checking means gaps
+   blow through the level. Budget for the loss being a third worse than
+   nominal.
+3. **Six consecutive losses happened.** At an 82% win rate that still
+   occurs. If a run like that would make you abandon the plan, size
+   smaller now.
+4. **Roughly one trade in six loses**, so a three-win streak fails about
+   39% of the time. This is better than a coin flip, not a sure thing.
+5. **It is a bet that the equity risk premium is real.** That is the
+   whole engine. If forward drift is zero, the win rate collapses to 50%
+   and P(3 in a row) to 12.5%, at any bracket width. The 154-year record
+   is evidence, not a guarantee.
+6. **This is not a prop-firm strategy.** A 15% stop cannot coexist with a
    trailing-drawdown evaluation account. See `README.md` for that
    separate question.
 
-## 6. One thing to watch out for
+## 6b. One thing to watch out for
 
 If what you actually meant was *"a 3-win streak shows up somewhere in my
 next N trades"*, that needs **no edge whatsoever**. At a pure coin flip,
@@ -170,7 +224,7 @@ it is worth being precise about which claim is being made.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests/ -q                  # 32 tests, incl. a lookahead canary
+python -m pytest tests/ -q                  # 34 tests, incl. a lookahead canary
 python scripts/download_streak_data.py      # Shiller + (optional) Databento
 python scripts/required_sharpe.py           # the two design equations vs Monte Carlo
 python scripts/validate_formula.py          # formula vs 28 real futures markets

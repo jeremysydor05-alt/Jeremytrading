@@ -56,8 +56,7 @@ S&P 500 total return 1871-2024, risking 25% to make 25%: **86.4% win rate
 wins**, median hold 1.3 years. Block bootstrap puts P(clears 50%) at 98%.
 Out-of-sample (rule fixed on 1871-1949, traded 1950-2024): 90.5% win rate,
 70.0% three-in-a-row. Clears in all five 30-year eras and after inflation
-(58.8%). ±25% is the narrowest width that clears in *every* era; at ±20%
-the 1871-1900 block fails (38.5%).
+(58.8%).
 
 **Correctness fix found mid-study:** a bracket symmetric in *log* space is
 not 1:1 in money — ±0.25 in logs is +28.4%/-22.1% in cash, a 1.29:1 trade.
@@ -94,6 +93,43 @@ trailing-drawdown evaluation account.
 **Tests:** 29 passing, including hand-computed barrier P&L, a
 scramble-the-future lookahead canary on the portfolio builder, and a
 Monte Carlo check that the closed-form win-rate formula matches simulation.
+
+## 2026-09-01 — Entry 2: correction, and the recommended width changes
+
+**What was wrong:** Entry 1 and `STRATEGY_3_IN_A_ROW.md` claimed ±25% was
+the *narrowest* bracket clearing every 30-year era. That was false. Only
+±20% and ±25% had ever been tested, and the claim was written as prose
+reasoning rather than computed.
+
+**What is actually true:** ±15% clears every era too — 1871-1900: 56.2%,
+1900-1930: 53.6%, 1930-1960: 60.6%, 1960-1990: 58.3%, 1990-2025: 71.9% —
+and clears after inflation (51.4%). The pattern is **not monotonic in
+width**: ±20% is the odd one out, failing 1871-1900 at 38.5% on a
+15-trade sample. So the widths clearing everything are {15%, 25%, 30%},
+and the narrowest is 15%.
+
+**Why it matters:** ±15% holds a median 9 months against ±25%'s 16, so
+three trades take a median **3.0 years instead of 5.8**. That changes the
+recommendation for any human actually running this. Cost of the switch:
+P(3 in a row) 60.8% vs 67.1%, bootstrap P(clears 50%) 87% vs 98%, and a
+worst historical losing streak of 6 rather than 4.
+
+**Process fix:** `scripts/run_longrun.py` now *computes* the
+clears-every-era verdict across all four widths and prints the narrowest
+passing one, and `test_which_widths_clear_every_era` pins the result
+(including that 20% fails) so the claim cannot silently rot. A second
+test pins that ±10% sits exactly *on* the 50% bar rather than above it.
+Lesson: any claim of the form "X is the narrowest/best" must be produced
+by a sweep, not by reasoning over the two cases that happened to be run.
+
+**Also added:** operating numbers now emitted by the same script — median
+and p75 hold, longest trade, time for 3 consecutive trades, worst
+realised loss, longest losing streak — plus a step-by-step operating
+procedure in `STRATEGY_3_IN_A_ROW.md` §5. The realised-loss column is the
+important one: monthly checking means gaps overshoot the nominal stop, so
+±15% actually lost an average of -19.9% and a worst of -31.0%.
+
+34 tests passing.
 
 ## Priors to test once data is available (so we can't move the goalposts later)
 

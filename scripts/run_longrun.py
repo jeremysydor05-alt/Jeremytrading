@@ -81,19 +81,66 @@ def main():
     print("\n" + "=" * 78)
     print("ROBUSTNESS: every era, and after inflation")
     print("=" * 78)
-    for q in [0.20, 0.25, 0.30]:
+    print("The 'clears every era' verdict is COMPUTED here, not asserted in prose --")
+    print("an earlier draft of this study claimed 25% was the narrowest such width,")
+    print("which was wrong because only 20% and 25% had been tested.\n")
+    verdicts = {}
+    for q in [0.15, 0.20, 0.25, 0.30]:
         u, dn = dollar_bracket(q)
-        print(f"\n  +/-{q:.0%}")
+        print(f"  +/-{q:.0%}")
+        all_eras = True
         for lo, hi in [(1871,1900),(1900,1930),(1930,1960),(1960,1990),(1990,2025)]:
             mask = (d.index.year >= lo) & (d.index.year < hi)
             e = np.concatenate([[0.0], np.cumsum(d["logtr"].values[mask])])
             o, _ = run_barrier_trades(e, u, dn); st = streak_stats(o, 3)
-            w = f"{st['p_3_streak']:>6.1%}" if st["n_windows"] >= 1 else "   n/a"
-            print(f"    {lo}-{hi}: win {st['p_win']:>6.1%} ({st['n_trades']:>2} trades)  P(3row) {w}")
+            clears = st["p_3_streak"] > 0.5
+            all_eras &= clears
+            print(f"    {lo}-{hi}: win {st['p_win']:>6.1%} ({st['n_trades']:>2} trades)"
+                  f"  P(3row) {st['p_3_streak']:>6.1%}{'' if clears else '   <-- FAILS'}")
         e = np.concatenate([[0.0], np.cumsum(d["real_logtr"].values)])
         o, _ = run_barrier_trades(e, u, dn); st = streak_stats(o, 3)
-        print(f"    REAL (CPI-adjusted) 1871-2024: win {st['p_win']:.1%} "
-              f"({st['n_trades']} trades)  P(3row) {st['p_3_streak']:.1%}")
+        real_ok = st["p_3_streak"] > 0.5
+        print(f"    REAL (CPI-adjusted): win {st['p_win']:.1%} ({st['n_trades']} trades)"
+              f"  P(3row) {st['p_3_streak']:.1%}{'' if real_ok else '   <-- FAILS'}")
+        verdicts[q] = all_eras and real_ok
+        print(f"    => clears every era AND inflation: {verdicts[q]}\n")
+    good = [q for q, v in verdicts.items() if v]
+    print(f"  Widths clearing every era and inflation: {[f'{q:.0%}' for q in good]}")
+    if good:
+        print(f"  Narrowest (=fastest) such width: {min(good):.0%}")
+
+    print("\n" + "=" * 78)
+    print("OPERATING NUMBERS: what running this actually feels like")
+    print("=" * 78)
+    print(f"{'width':>7}{'hold med':>10}{'p75':>7}{'max':>8}{'3 trades':>11}"
+          f"{'worst loss':>12}{'max L-streak':>14}")
+    print("-" * 78)
+    for q in [0.15, 0.20, 0.25, 0.30]:
+        u, dn = dollar_bracket(q)
+        o, dur = run_barrier_trades(eq, u, dn)
+        # realised exit sizes: monthly checking overshoots the nominal stop
+        exits, i = [], 0
+        while i < len(eq) - 1:
+            e0 = eq[i]; j = i + 1
+            while j < len(eq):
+                v = eq[j] - e0
+                if v >= u or v <= dn:
+                    exits.append(np.expm1(v)); break
+                j += 1
+            else:
+                break
+            i = j
+        exits = np.array(exits[:len(o)])
+        streak = mx = 0
+        for x in o:
+            streak = streak + 1 if x < 0 else 0
+            mx = max(mx, streak)
+        tri = [dur[k:k+3].sum() for k in range(len(dur) - 2)]
+        print(f"{q:>7.0%}{np.median(dur)/12:>9.1f}y{np.percentile(dur,75)/12:>6.1f}y"
+              f"{dur.max()/12:>7.1f}y{np.median(tri)/12:>10.1f}y"
+              f"{exits[o<0].min():>12.1%}{mx:>14}")
+    print("\n  'worst loss' is the realised exit, not the nominal stop: monthly")
+    print("  checking means gaps blow through the level. Budget for it.")
 
 
 if __name__ == "__main__":

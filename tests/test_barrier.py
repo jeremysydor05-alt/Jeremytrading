@@ -164,3 +164,50 @@ def test_asymmetric_barriers_are_actually_honoured():
     assert len(o) == 0                    # -0.20 has not reached -0.30
     o, _ = run_barrier_trades(np.array([0.0, -0.35]), b=0.10, b_down=-0.30)
     assert list(o) == [-1]
+
+
+def _era_clears(d, q, lo, hi):
+    from propquant.barrier import dollar_bracket
+    up, dn = dollar_bracket(q)
+    mask = (d.index.year >= lo) & (d.index.year < hi)
+    eq = np.concatenate([[0.0], np.cumsum(d["logtr"].values[mask])])
+    o, _ = run_barrier_trades(eq, up, dn)
+    return streak_stats(o, 3)["p_3_streak"]
+
+
+def test_which_widths_clear_every_era():
+    """Pins the corrected claim.
+
+    An earlier draft asserted 25% was the NARROWEST width clearing every
+    30-year era. That was wrong -- only 20% and 25% had been tested, and
+    15% clears too (and is nearly twice as fast). 20% is the odd one out:
+    it fails 1871-1900 on a 15-trade sample. Non-monotonic in width, which
+    is exactly why the verdict must be computed rather than reasoned about.
+    """
+    from propquant.shiller import load_shiller, XLS
+    if not XLS.exists():
+        import pytest as _p
+        _p.skip("shiller.xls not downloaded")
+    d = load_shiller()
+    eras = [(1871, 1900), (1900, 1930), (1930, 1960), (1960, 1990), (1990, 2025)]
+    clears = {q: all(_era_clears(d, q, lo, hi) > 0.5 for lo, hi in eras)
+              for q in (0.15, 0.20, 0.25, 0.30)}
+    assert clears[0.15] is True
+    assert clears[0.20] is False          # 1871-1900 fails at 38.5%
+    assert clears[0.25] is True
+    assert clears[0.30] is True
+    assert min(q for q, v in clears.items() if v) == 0.15
+
+
+def test_narrow_widths_do_not_clear_the_bar():
+    """A 10% bracket sits ON the 50% threshold, not above it."""
+    from propquant.shiller import load_shiller, XLS
+    from propquant.barrier import dollar_bracket
+    if not XLS.exists():
+        import pytest as _p
+        _p.skip("shiller.xls not downloaded")
+    d = load_shiller()
+    eq = np.concatenate([[0.0], np.cumsum(d["logtr"].values)])
+    o, _ = run_barrier_trades(eq, *dollar_bracket(0.10))
+    p3 = streak_stats(o, 3)["p_3_streak"]
+    assert p3 == pytest.approx(0.50, abs=0.01)   # exactly at the bar, no margin
