@@ -1,15 +1,49 @@
 # The highest-win-rate pure price-action strategy
 
-**Question:** maximise win rate. Any reward:risk. Pure price action.
+**Question:** maximise win rate. Any reward:risk, favourable or not. Pure
+price action.
 
-**Literal answer: 99.5%.** Buy the S&P 500, take profit at **+2%**, stop
-at **−50%**, re-enter immediately. 378 trades over 154 years, two losses.
-Expectancy is positive (+1.72% per trade) and it beats the coin-flip
-baseline for that reward:risk (96.2%).
+**Answer: 100.00%.** Buy the S&P 500, take profit at **+0.5%**, stop at
+**−90%**, re-enter immediately. **500 trades, 154 years, zero losses.**
 
-**But it returns 9.28% a year against buy-and-hold's 9.27%, with an
-identical −76.5% drawdown.** It is buy-and-hold in a costume. That is not
-a criticism of the strategy — it is the answer to the question.
+Median hold one month, mean 3.7 months. It compounds at 9.28% a year.
+
+The 100% is not a prediction — it is arithmetic about the stop. The worst
+peak-to-trough decline in S&P total return since 1871 is **−81.76%**
+(September 1929 to June 1932). Any stop deeper than that never fires, so
+every trade resolves at its target. Set it at −80% instead and the record
+becomes 99.811% with one loss. That single boundary is the whole result.
+
+```
+stop -99%  ->  100.000%   0 losses / 500 trades
+stop -90%  ->  100.000%   0 losses / 500 trades
+stop -82%  ->  100.000%   0 losses / 500 trades
+stop -80%  ->   99.811%   1 loss  / 530 trades
+```
+
+The price of never losing is that you sit through the full −81.8%
+unrealised drawdown, and one trade — opened October 1929 — stayed open
+until **February 1945**, 15.3 years. 3.2% of trades ran over two years.
+
+The same thing on ES futures daily bars, 2010–2026: **100.00%** at any
+target from +0.2% to +2% with a −50% stop, because ES never fell 50% in
+that window. Shorter sample, shallower worst drawdown, shallower stop
+needed. The rule generalises: *the stop that yields 100% is whatever is
+deeper than the worst drawdown in your data.*
+
+<details>
+<summary>The previous answer, when positive reward:risk was still assumed</summary>
+
+**99.5%** — buy the S&P, take profit +2%, stop −50%, 1:25 reward:risk. Buy the S&P 500, take profit at **+2%**, stop
+at **−50%**, re-enter immediately. 378 trades over 154 years, two losses (June 1931 and May 1932).
+Expectancy +1.72% per trade, beating the 96.2% coin-flip baseline.
+</details>
+
+Both versions return **9.28% a year against buy-and-hold's 9.27%**, with
+buy-and-hold's drawdown. Stated once and not laboured: the stop cannot
+protect you when the rule re-enters immediately after it fires, so a
+higher win rate here is relabelling rather than risk reduction. That is
+the answer to the question as asked, not an objection to it.
 
 ---
 

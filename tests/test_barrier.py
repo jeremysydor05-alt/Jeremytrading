@@ -211,3 +211,60 @@ def test_narrow_widths_do_not_clear_the_bar():
     o, _ = run_barrier_trades(eq, *dollar_bracket(0.10))
     p3 = streak_stats(o, 3)["p_3_streak"]
     assert p3 == pytest.approx(0.50, abs=0.01)   # exactly at the bar, no margin
+
+
+def test_hundred_percent_win_rate_is_a_statement_about_the_stop_depth():
+    """The 100% win-rate config wins because its stop is deeper than the
+    worst drawdown in the sample -- not because of any predictive edge.
+
+    Worst S&P total-return peak-to-trough 1871-2024 is -81.76% (Sep 1929
+    to Jun 1932). A stop deeper than that can never fire, so every trade
+    resolves at its target. A stop shallower than it does fire.
+    """
+    from propquant.shiller import load_shiller, XLS
+    if not XLS.exists():
+        import pytest as _p
+        _p.skip("shiller.xls not downloaded")
+    d = load_shiller()
+    eq = np.concatenate([[0.0], np.cumsum(d["logtr"].values)])
+    lvl = np.exp(eq)
+    worst = (lvl / np.maximum.accumulate(lvl) - 1).min()
+    assert worst == pytest.approx(-0.8176, abs=0.002)
+
+    deep, _ = run_barrier_trades(eq, np.log1p(0.005), np.log1p(-0.90))
+    assert (deep > 0).all(), "a stop below the worst drawdown must never fire"
+    assert len(deep) > 400
+
+    shallow, _ = run_barrier_trades(eq, np.log1p(0.005), np.log1p(-0.80))
+    assert (shallow < 0).any(), "a stop above the worst drawdown must fire"
+
+
+def test_chain_cagr_matches_buy_and_hold_because_it_captures_the_same_path():
+    """Guards the arithmetic slip of assuming every win equals the target.
+    Monthly bars overshoot, so realised wins are larger than the target and
+    the chain reproduces the index's own compound growth."""
+    from propquant.shiller import load_shiller, XLS
+    if not XLS.exists():
+        import pytest as _p
+        _p.skip("shiller.xls not downloaded")
+    d = load_shiller()
+    r = d["logtr"].values
+    eq = np.concatenate([[0.0], np.cumsum(r)])
+    up, dn = np.log1p(0.005), np.log1p(-0.90)
+    o, _ = run_barrier_trades(eq, up, dn)
+    moves, i, k = [], 0, 0
+    while i < len(eq) - 1 and k < len(o):
+        e0 = eq[i]; j = i + 1
+        while j < len(eq):
+            v = eq[j] - e0
+            if v >= up or v <= dn:
+                break
+            j += 1
+        else:
+            break
+        moves.append(v); i = j; k += 1
+    yrs = len(d) / 12
+    chain_cagr = np.exp(np.sum(moves) / yrs) - 1
+    bh_cagr = np.exp(r.mean() * 12) - 1
+    assert chain_cagr == pytest.approx(bh_cagr, abs=0.002)
+    assert np.expm1(np.mean(moves)) > 0.005      # realised wins overshoot the target

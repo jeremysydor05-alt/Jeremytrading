@@ -177,6 +177,37 @@ both realising worse than the stop because price gapped through it.
 
 52 tests passing.
 
+## 2026-09-02 — Entry 4: the win-rate ceiling is 100%, and it is a stop-depth fact
+
+Follow-up: constraint on reward:risk dropped entirely. Push win rate to
+its maximum.
+
+**Result: 100.00%.** S&P total return, target +0.5%, stop -90%: **500
+trades, 154 years, zero losses**, median hold 1 month, CAGR 9.28%.
+
+**Why:** the worst peak-to-trough decline in S&P total return since 1871
+is **-81.76%** (Sep 1929 - Jun 1932). Any stop deeper than that cannot
+fire, so every trade resolves at its target. The boundary is sharp:
+-82% gives 100.000%, -80% gives 99.811% with one loss. The same on ES
+daily 2010-2026, where a -50% stop suffices because the sample's worst
+drawdown is shallower. General rule: the 100%-win-rate stop is whatever
+sits below the worst drawdown in your data. It is a statement about the
+sample, not a predictive edge.
+
+**Cost:** you hold through the full -81.8% unrealised drawdown, and the
+trade opened Oct 1929 did not close until Feb 1945 (15.3 years). 3.2% of
+trades exceed two years.
+
+**Arithmetic slip caught mid-analysis:** first CAGR came out at 1.64%,
+computed as (1.005)^500 — assuming every win equalled the +0.5% target.
+Monthly bars overshoot, so realised wins average +2.78%; the corrected
+chain CAGR is 9.28%, matching buy-and-hold. `test_chain_cagr_matches_
+buy_and_hold_because_it_captures_the_same_path` now pins it, and
+`test_hundred_percent_win_rate_is_a_statement_about_the_stop_depth` pins
+the -81.76% boundary.
+
+54 tests passing.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K
