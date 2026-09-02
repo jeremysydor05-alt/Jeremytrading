@@ -89,6 +89,16 @@ python scripts/download_streak_data.py   # Shiller + (optional) Databento
 python scripts/run_longrun.py            # the headline result
 ```
 
+## Companion study: maximum win rate
+
+**[`STRATEGY_MAX_WIN_RATE.md`](STRATEGY_MAX_WIN_RATE.md)** asks for the
+highest possible win rate at any reward:risk, using pure price action.
+Answer: 99.5% is reachable and profitable, but it returns exactly what
+buy-and-hold returns (9.28% vs 9.27%) with the same -76.5% drawdown.
+Separately, 15 classic chart patterns across 28 futures markets showed
+**no edge** — win rate and expectancy are *negatively* correlated
+(-0.328), and the patterns barely beat an "always long" control.
+
 ## Status
 
 See `RESEARCH_LOG.md` for the running log of what has been tried and

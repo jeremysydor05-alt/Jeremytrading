@@ -131,6 +131,52 @@ important one: monthly checking means gaps overshoot the nominal stop, so
 
 34 tests passing.
 
+## 2026-09-02 — Entry 3: max-win-rate pure price action; patterns have no edge
+
+**Question:** highest possible win rate, any reward:risk, pure price
+action. Full writeup in `STRATEGY_MAX_WIN_RATE.md`.
+
+**Framing that makes the question answerable:** on a driftless walk with
+target t and stop s the win rate is exactly s/(s+t) — you set it, you do
+not earn it, and expectancy is zero at every setting. So every result is
+reported as **edge = realised win rate − geometric baseline**.
+
+**Result 1 — classic chart patterns have no edge.** 15 pure-OHLC setups
+(inside bar, NR7, engulfing, pin bar, outside-bar reversal, gap fade, N
+consecutive closes, prior-bar breaks) × 7 reward:risk cells × 28 CME
+futures, daily 2010-2026, pooled, net of costs, stop-first when a bar
+spans both levels. corr(win rate, expectancy) = **−0.328**. Zero of 105
+cells had win rate >90% with positive expectancy. Highest win rate with
+positive expectancy: 80.7% at +0.0022 R — indistinguishable from zero.
+The best cells (2:1, ~35% win rate, +2.3% edge) barely beat an
+"always long" control at +2.1%: the patterns add essentially nothing.
+
+**Result 2 — intraday, on the real minute path.** ES 1-minute, 4.9M bars,
+3,494 RTH sessions. Opening-range fade 81.0% win rate but −0.479 pts/trade;
+gap fill 65.7% and −0.040 pts; open→prior-day-mid 62.7% and +0.309 pts.
+
+**Bug found and fixed:** the first opening-range run reported **99.4%**
+win rate with zero timeouts. It entered at minute 29 but walked the path
+from minute 1, replaying the bars that defined its own target. Corrected
+it is 81.0% and loses money — the entire 18-point "edge" was lookahead.
+`test_intraday_walk_must_start_after_the_entry_bar` pins it now. Lesson:
+a suspiciously round win rate plus a zero timeout rate is a bug signature,
+not a discovery.
+
+**Result 3 — the only real edge is drift.** Small target + wide stop on
+S&P total return 1871-2024: **all 28 cells beat their baseline and all 28
+have positive expectancy**. Highest win rate with positive expectancy is
+**99.5%** (+2% target, −50% stop, 1:25), +1.72%/trade, 378 trades, 2 losses.
+
+**The catch, which is the finding:** every such configuration returns
+9.2-9.3% CAGR with a 76-82% max drawdown — identical to buy-and-hold's
+9.27% and −76.5%. The stop never protects, because the rule re-enters
+immediately. The high win rate is relabelling, not risk reduction. The
+two losses at +2%/−50% were June 1931 (−50.3%) and May 1932 (−52.7%),
+both realising worse than the stop because price gapped through it.
+
+52 tests passing.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K
