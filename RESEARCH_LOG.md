@@ -208,6 +208,28 @@ the -81.76% boundary.
 
 54 tests passing.
 
+## 2026-09-03 — Entry 5: tax drag decides whether the 100% rule is runnable
+
+Added an operating procedure to `STRATEGY_MAX_WIN_RATE.md` and quantified
+the one input that changes the answer in practice: **taxes**.
+
+93.8% of the 500 trades are held under twelve months, and the rule
+realises roughly 9% of capital per year in gains that buy-and-hold defers
+indefinitely. Modelling tax at each realisation (short-term rate under 12
+months, long-term over) plus 2bp round-trip spread:
+
+    no tax / no cost (headline)        9.28%
+    tax-sheltered account              9.13%
+    taxable, 24% marginal / 15% LTCG   6.92%
+    taxable, 35% marginal / 15% LTCG   5.95%
+    taxable, 37% marginal / 20% LTCG   5.74%
+    buy & hold, pre-tax                9.27%
+
+So the 100% win rate is roughly free inside an IRA/401k and costs
+2.4-3.5% a year in a taxable account. Sizing guidance also corrected: the
+-90% stop never fires, so there is no meaningful 1R and the position must
+be sized as full equity exposure, not as a multiple of risk.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

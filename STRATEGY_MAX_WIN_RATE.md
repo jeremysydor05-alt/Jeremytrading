@@ -47,6 +47,71 @@ the answer to the question as asked, not an objection to it.
 
 ---
 
+## 0. How to actually run it
+
+**Step 1 — put it in a tax-sheltered account.** This is step one because it
+is worth about 3% a year. 93.8% of the trades are held under twelve
+months, so almost every exit is a short-term realisation, and the rule
+turns over roughly 9% of capital per year in taxable gains that
+buy-and-hold would have deferred indefinitely.
+
+| where you run it | CAGR |
+|---|---|
+| no tax, no cost (the headline number) | 9.28% |
+| IRA / 401k / Roth / ISA | **9.13%** |
+| taxable, 24% marginal / 15% LTCG | 6.92% |
+| taxable, 35% marginal / 15% LTCG | 5.95% |
+| taxable, 37% marginal / 20% LTCG | 5.74% |
+| *buy and hold, pre-tax* | *9.27%* |
+
+**Step 2 — pick a broad total-return index vehicle.** VOO, SPY, VTI or an
+accumulating equivalent. Turn **dividend reinvestment on**: the tested
+series is total return, and measuring +0.5% on price alone while
+dividends leak out as cash is a different, worse rule.
+
+**Step 3 — size it as a full position, not as 1R.** The −90% stop never
+fires, so it gives you no protection and there is no meaningful "1R" here.
+Your real risk is the entire position. Decide how much of the account you
+want in equities and put that in — the same decision you would make for
+buy-and-hold, because it is the same exposure.
+
+**Step 4 — record the entry basis.** The dollars invested. Every later
+check measures against that number, not against the share price.
+
+**Step 5 — set the two levels on total position value.**
+Target: **value ≥ 1.005 × basis**. Stop: **value ≤ 0.10 × basis**.
+
+**Step 6 — check on the last trading day of each month.** Do not leave a
+resting order. The backtest evaluates month-end closes only; a live stop
+would be picked off by intraday wicks the test never saw, and a live
+limit order would fill at exactly +0.5% instead of the +2.78% the monthly
+overshoot actually delivers.
+
+**Step 7 — when the target is hit, sell and immediately rebuy the full
+proceeds.** The new basis is the proceeds. This is what makes the chain
+compound at the index's own rate.
+
+**Step 8 — log it W.** It will be a W. That is the point.
+
+### Worked example
+
+Put $50,000 in. Sell when the position reaches **$50,250**, or if it ever
+falls to **$5,000**. Say it reaches $51,400 at a month-end four months
+later — that overshoot is normal and is where the return actually comes
+from. Bank the W, rebuy all $51,400, and the new levels are $51,657 and
+$5,140.
+
+### What to expect
+
+- About **3.25 trades a year**. Median hold one month, mean 3.7 months.
+- **3.2% of trades run over two years.** The one opened October 1929 did
+  not close until February 1945.
+- If 1929 repeats you ride the entire **−81.8%** down and back. The stop
+  is decorative — that is precisely why the win rate is 100%.
+- Return equals buy-and-hold. In a taxable account it is materially
+  *worse* than buy-and-hold. The 100% win rate is a scoreboard, not a
+  source of return.
+
 ## 1. Win rate is a dial, not an achievement
 
 On a driftless walk with target `t` and stop `s`, the win rate is exactly
