@@ -230,6 +230,43 @@ So the 100% win rate is roughly free inside an IRA/401k and costs
 -90% stop never fires, so there is no meaningful 1R and the position must
 be sized as full equity exposure, not as a multiple of risk.
 
+## 2026-09-03 — Entry 6: NQ intraday price action; two bugs, no significant edge
+
+Question: a day-to-day NQ strategy on pure price action. Writeup in
+`STRATEGY_NQ_DAYTRADE.md`. Downloaded NQ 1-minute bars 2010-2026
+(4.9M rows, 3,494 RTH sessions) alongside the existing ES set.
+
+**Bug 1 — phantom fills on gap days.** The first sweep placed break-entry
+orders at the prior-day high/low even when NQ had already opened beyond
+them. NQ opens outside the prior day's range on **42% of sessions**, and
+filling those at the level gifted a mean **48.4 points ($968)** per gap
+day. That single error produced "prior-day break: 59.3% win rate, $107k
+per year on one contract, PF 2.07". With the guard added: $13,072/year,
+PF 1.21, and trades drop 3,143 -> 1,684. A stop order cannot fill at a
+level the market gapped through; the setup simply never arms.
+
+**Bug 2 — the price-level confound.** NQ went ~1,800 -> ~24,000 over the
+sample, so an identical trade pays ~13x more now. In dollars the best
+setup shows t = 2.47 with a much stronger second half. Normalised to R
+multiples, t falls to **1.43** and the halves are -0.013R vs +0.057R.
+Most of the apparent improvement was the price level.
+
+**Result: no tested setup is significant.** Best is the prior-day range
+break (stop 1x prior range, target 2R): 51.3% win, +0.022R/trade,
+t = 1.43, PF 1.21, fires on 48% of sessions, 88% still open at the close,
+worst drawdown -30.4R, longest losing streak 11. Reaching t = 2 at that
+expectancy needs ~3,300 trades, roughly 32 years. It lost money every
+year 2010-2017.
+
+**Control matters:** long from open to close wins 53.8% at PF 1.03 — a
+higher win rate than most tested setups. That is drift, not skill.
+
+Tested: ORB break and fade (15/30/60min, 0.5x/1x stops, 1R/2R/3R/close),
+prior-day break, overnight break, gap fill, long and short controls.
+Costs 0.75 NQ points ($15) round trip.
+
+62 tests passing.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

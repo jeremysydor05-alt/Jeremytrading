@@ -101,6 +101,16 @@ Separately, 15 classic chart patterns across 28 futures markets showed
 **no edge** — win rate and expectancy are *negatively* correlated
 (-0.328), and the patterns barely beat an "always long" control.
 
+## Companion study: day-trading NQ
+
+**[`STRATEGY_NQ_DAYTRADE.md`](STRATEGY_NQ_DAYTRADE.md)** tests pure
+price-action day-trading setups on NQ 1-minute bars, 2010-2026. No setup
+clears significance: the best (prior-day range break) is +0.022R/trade at
+**t = 1.43**, and being long from open to close has a *higher* win rate
+(53.8%) than most setups. Two bugs are documented there because both
+inflated results badly: phantom fills on gap days (worth $107k/year of
+fiction) and a price-level confound that turned t = 1.43 into t = 2.47.
+
 ## Status
 
 See `RESEARCH_LOG.md` for the running log of what has been tried and
