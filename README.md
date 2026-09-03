@@ -111,6 +111,16 @@ clears significance: the best (prior-day range break) is +0.022R/trade at
 inflated results badly: phantom fills on gap days (worth $107k/year of
 fiction) and a price-level confound that turned t = 1.43 into t = 2.47.
 
+## Companion study: the New York open, 15-minute hold
+
+**[`STRATEGY_NQ_OPEN.md`](STRATEGY_NQ_OPEN.md)** — NQ, pure price action,
+maximum 15-minute hold. Of 84 configurations, **zero** are significantly
+profitable and **61 are significantly losing**: gross of costs most are
+slightly positive, and friction of 0.10-0.20R per trade buries them. One
+survivor (1-min opening-range break, 0.5x stop, exit on the 15-minute
+timer) runs +0.212R at t = 3.66 over 2019-2026 with 8/8 profitable years
+and both legs independently significant — at a **26% win rate**.
+
 ## Status
 
 See `RESEARCH_LOG.md` for the running log of what has been tried and

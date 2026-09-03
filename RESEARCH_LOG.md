@@ -267,6 +267,48 @@ Costs 0.75 NQ points ($15) round trip.
 
 62 tests passing.
 
+## 2026-09-03 — Entry 7: NY open, 15-minute maximum hold
+
+Brief: NQ, pure price action, in and out inside 15 minutes. Writeup in
+`STRATEGY_NQ_OPEN.md`. 84 configurations across opening-drive
+continuation/fade, 1/3/5-min range break/fade, gap continuation/fade and
+overnight break, each with stop and target grids, hard 15-minute time stop.
+
+**Headline: 0 configurations with t > +2, and 61 with t < -2.** Worst
+reaches t = -17.93. Only 7 of 86 are profitable in dollars.
+
+**The friction decomposition is the finding.** Gross of costs most setups
+are slightly POSITIVE (+0.02 to +0.04R); friction of 0.10-0.20R per trade
+is what buries them. Round trip is 0.75 NQ points ($15) against stops of
+a few points. These are not bad ideas, they are ideas too small to pay
+the toll.
+
+**One survivor:** 1-minute opening-range break, stop 0.5x that bar's
+range, no target, exit at the 15-minute time stop.
+  full 2010-2026  +0.080R  t 1.75
+  2019-2026       +0.212R  t 3.66   8/8 profitable years
+  long leg t 3.03, short leg t 2.11 -- both sides independently positive,
+  so it is not drift. Control (long 15 min from the open) loses in every era.
+  win 26.2%, avg win +48.5 pts vs avg loss -14.8 pts, median hold 2 min,
+  fires on 97% of sessions, worst drawdown -49.2R, longest losing streak 21.
+
+**Why only recently:** friction is fixed in points, the stop scales with
+price. NQ 1,800 -> 24,000 turned a ~2-point stop into a ~14-point stop, so
+$15 went from ~30% of risk to ~5%. The losing years (2012 -0.456R, 2013
+-0.518R) are exactly the cheap-NQ years.
+
+**Caveat recorded honestly:** the config was selected from 84 and the era
+chosen after seeing full-sample results. Double selection. The support is
+the coherent mechanism plus 8/8 years plus both legs significant, not the
+t-statistic on its own.
+
+**Engine changes:** `max_bars` hard time stop added to walk()/run_setup(),
+plus an off-by-one fix — a timed-out trade was being marked out one bar
+late, handing it a bar of drift it never held. Three tests pin the time
+stop, including that regression.
+
+65 tests passing.
+
 ## Priors to test once data is available (so we can't move the goalposts later)
 
 1. Daily-bar strategies (tsmom, meanrev) on micros under Topstep 50K

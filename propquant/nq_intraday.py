@@ -61,9 +61,14 @@ def build_days(df: pd.DataFrame) -> list[dict]:
     return out
 
 
-def walk(highs, lows, entry, target, stop, is_long):
-    """Return (+1 target, -1 stop, 0 unresolved), exit price, bars held."""
-    for k in range(len(highs)):
+def walk(highs, lows, entry, target, stop, is_long, max_bars=None):
+    """Return (+1 target, -1 stop, 0 unresolved), exit price, bars held.
+
+    `max_bars` is a hard time stop: after that many minutes the trade is
+    abandoned to the caller, which marks it out at the prevailing price.
+    """
+    n = len(highs) if max_bars is None else min(len(highs), max_bars)
+    for k in range(n):
         if is_long:
             if lows[k] <= stop:
                 return -1, stop, k
@@ -74,10 +79,10 @@ def walk(highs, lows, entry, target, stop, is_long):
                 return -1, stop, k
             if lows[k] <= target:
                 return 1, target, k
-    return 0, None, len(highs)
+    return 0, None, n
 
 
-def run_setup(days, setup_fn, name, params, label=None) -> dict | None:
+def run_setup(days, setup_fn, name, params, label=None, max_bars=None) -> dict | None:
     """setup_fn(rec, params) -> (is_long, entry_idx, entry, target, stop) or None.
 
     `params` is handed to setup_fn; `label` is only for display.
@@ -92,9 +97,14 @@ def run_setup(days, setup_fn, name, params, label=None) -> dict | None:
         h, l = s["high"].values[eidx + 1:], s["low"].values[eidx + 1:]
         if len(h) == 0:
             continue
-        res, px, k = walk(h, l, entry, target, stop, is_long)
+        res, px, k = walk(h, l, entry, target, stop, is_long, max_bars)
         if res == 0:
-            px = s["close"].iloc[-1]          # flat by the close, always
+            # time stop (or session end): mark out at the close of the last
+            # bar we were actually in, never at some later, kinder price
+            # walk examined slice positions 0..k-1, i.e. session bars
+            # eidx+1 .. eidx+k, so the last bar actually held is eidx+k
+            j = min(eidx + k, len(s) - 1)
+            px = s["close"].iloc[j]
         pts = (px - entry) * (1 if is_long else -1) - FRICTION_PTS
         risk = abs(entry - stop)
         rows.append({"date": rec["date"], "pts": pts, "win": pts > 0,

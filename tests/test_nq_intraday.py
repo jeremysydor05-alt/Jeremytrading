@@ -101,3 +101,33 @@ def test_break_setup_is_skipped_when_price_gaps_through_the_level():
     assert got is not None
     is_long, k, entry = got
     assert is_long is True and entry == 110.0 and k >= 5
+
+
+def test_max_bars_time_stop_exits_at_the_right_bar():
+    """A 15-minute cap must abandon the trade at minute 15, not ride on."""
+    highs = np.array([101.0] * 10 + [500.0] * 10)   # target only reachable after bar 10
+    lows = np.array([99.0] * 20)
+    res, px, k = walk(highs, lows, 100, 110, 90, True, max_bars=5)
+    assert res == 0 and k == 5
+
+
+def test_max_bars_still_honours_an_earlier_stop():
+    highs = np.array([101.0, 101.0, 101.0])
+    lows = np.array([99.0, 80.0, 99.0])
+    res, px, k = walk(highs, lows, 100, 110, 90, True, max_bars=10)
+    assert res == -1 and px == 90 and k == 1
+
+
+def test_time_stop_marks_out_at_the_bar_it_exited_not_the_session_close():
+    """Regression guard: marking a timed-out trade at the session close
+    would hand it hours of extra drift it never held."""
+    n = 30
+    s = pd.DataFrame({"open": [100.0] * n, "high": [101.0] * n,
+                      "low": [99.0] * n,
+                      "close": [100.0] * 6 + [900.0] * (n - 6)})
+    day = {"date": pd.Timestamp("2020-01-02").date(), "rth": s, "prev_high": 0,
+           "prev_low": 0, "prev_close": 0, "on_high": np.nan, "on_low": np.nan}
+    def setup(rec, p):
+        return True, 0, 100.0, 500.0, 1.0
+    out = run_setup([day], setup, "t", {}, max_bars=5)
+    assert out["pts_per_trade"] == pytest.approx(-FRICTION_PTS)   # exited at 100, not 900
