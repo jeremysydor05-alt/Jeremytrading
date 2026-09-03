@@ -61,6 +61,7 @@ closeM = 960
 inOR    = tod >= openM and tod <= orEnd
 afterOR = tod > orEnd and tod < closeM
 tfOK    = timeframe.isintraday and timeframe.multiplier <= orMinutes
+tfMs    = timeframe.in_seconds(timeframe.period) * 1000
 
 // ────────────────────────────────────────────────────────────── state ─────
 var float orH       = na
@@ -109,7 +110,7 @@ contracts = runPnl < tierLo ? 1 : runPnl > tierHi ? 3 : 2
 
 // ─────────────────────────────────────────────── 09:30 session marker ─────
 if showOpenL and tfOK and tod == openM and tod[1] != openM
-    line.new(bar_index, low, bar_index, high, extend = extend.both, color = color.new(cSlate, 80), style = line.style_dotted, width = 1)
+    line.new(time, low, time, high, xloc = xloc.bar_time, extend = extend.both, color = color.new(cSlate, 80), style = line.style_dotted, width = 1)
 
 // ─────────────────────────────────────────────────── build the range ──────
 if inOR and tfOK
@@ -118,44 +119,44 @@ if inOR and tfOK
         orL      := low
         sessOpen := open
         if showBox
-            orBox := box.new(bar_index, high, bar_index, low, border_color = color.new(cSlate, 45), border_style = line.style_dashed, border_width = 1, bgcolor = color.new(cSlate, 91))
+            orBox := box.new(time, high, time, low, xloc = xloc.bar_time, border_color = color.new(cSlate, 45), border_style = line.style_dashed, border_width = 1, bgcolor = color.new(cSlate, 91))
     else
         orH := math.max(orH, high)
         orL := math.min(orL, low)
     if not na(orBox)
         box.set_top(orBox, orH)
         box.set_bottom(orBox, orL)
-        box.set_right(orBox, bar_index + 1)
+        box.set_right(orBox, time + tfMs)
 
 // the range closes, direction is fixed
 if tfOK and tod == orEnd and not orDone
     orDone := true
     orDir  := close > sessOpen ? 1 : close < sessOpen ? -1 : 0
     mid = (orH + orL) / 2
-    lnH := line.new(bar_index, orH, bar_index + 1, orH, width = 2, color = color.new(orDir == 1 ? cGold : cSlate, orDir == 1 ? 0 : 55))
-    lnL := line.new(bar_index, orL, bar_index + 1, orL, width = 2, color = color.new(orDir == -1 ? cGold : cSlate, orDir == -1 ? 0 : 55))
+    lnH := line.new(time, orH, time + tfMs, orH, xloc = xloc.bar_time, width = 2, color = color.new(orDir == 1 ? cGold : cSlate, orDir == 1 ? 0 : 55))
+    lnL := line.new(time, orL, time + tfMs, orL, xloc = xloc.bar_time, width = 2, color = color.new(orDir == -1 ? cGold : cSlate, orDir == -1 ? 0 : 55))
     if showGlow
-        lnHg := line.new(bar_index, orH, bar_index + 1, orH, width = 5, color = color.new(cGold, orDir == 1 ? 82 : 100))
-        lnLg := line.new(bar_index, orL, bar_index + 1, orL, width = 5, color = color.new(cGold, orDir == -1 ? 82 : 100))
+        lnHg := line.new(time, orH, time + tfMs, orH, xloc = xloc.bar_time, width = 5, color = color.new(cGold, orDir == 1 ? 82 : 100))
+        lnLg := line.new(time, orL, time + tfMs, orL, xloc = xloc.bar_time, width = 5, color = color.new(cGold, orDir == -1 ? 82 : 100))
     if showMid
-        lnM := line.new(bar_index, mid, bar_index + 1, mid, width = 1, color = color.new(cSlate, 62), style = line.style_dotted)
+        lnM := line.new(time, mid, time + tfMs, mid, xloc = xloc.bar_time, width = 1, color = color.new(cSlate, 62), style = line.style_dotted)
     dirTxt = orDir == 1 ? "BULLISH OR" : orDir == -1 ? "BEARISH OR" : "DOJI OR"
-    label.new(bar_index, orH, dirTxt + "   " + str.tostring(orH - orL, "#.##") + " pts", style = label.style_label_lower_left, size = size.small, color = color.new(orDir == 1 ? cBull : orDir == -1 ? cBear : cSlate, 15), textcolor = cInk)
+    label.new(time, orH, xloc = xloc.bar_time, text = dirTxt + "   " + str.tostring(orH - orL, "#.##") + " pts", style = label.style_label_lower_left, size = size.small, color = color.new(orDir == 1 ? cBull : orDir == -1 ? cBear : cSlate, 15), textcolor = cInk)
 
 // stretch levels and box across the session
 if afterOR and tfOK
     if showBox and not na(orBox)
-        box.set_right(orBox, bar_index + 1)
+        box.set_right(orBox, time + tfMs)
     if not na(lnH)
-        line.set_x2(lnH, bar_index + 1)
+        line.set_x2(lnH, time + tfMs)
     if not na(lnL)
-        line.set_x2(lnL, bar_index + 1)
+        line.set_x2(lnL, time + tfMs)
     if not na(lnHg)
-        line.set_x2(lnHg, bar_index + 1)
+        line.set_x2(lnHg, time + tfMs)
     if not na(lnLg)
-        line.set_x2(lnLg, bar_index + 1)
+        line.set_x2(lnLg, time + tfMs)
     if not na(lnM)
-        line.set_x2(lnM, bar_index + 1)
+        line.set_x2(lnM, time + tfMs)
 
 // ───────────────────────────────────────────────────────────── entries ────
 longTrig  = orDone and orDir ==  1 and not dayDone and pos == 0 and afterOR and high >= orH
@@ -164,7 +165,7 @@ wrongWay  = orDone and not dayDone and pos == 0 and afterOR and ((orDir == 1 and
 
 if wrongWay and not longTrig and not shortTrig
     dayDone := true
-    label.new(bar_index, orDir == 1 ? orL : orH, "no trade · broke against OR", style = orDir == 1 ? label.style_label_up : label.style_label_down, color = color.new(cSlate, 80), textcolor = cSlate, size = size.tiny)
+    label.new(time, orDir == 1 ? orL : orH, xloc = xloc.bar_time, text = "no trade · broke against OR", style = orDir == 1 ? label.style_label_up : label.style_label_down, color = color.new(cSlate, 80), textcolor = cSlate, size = size.tiny)
 
 justEntered = longTrig or shortTrig
 
@@ -178,11 +179,11 @@ if justEntered
     entryTime := time
     dayDone   := true
     if showZones
-        zTgt := box.new(bar_index, tgtPx, bar_index + timeExit, entryPx, border_color = color.new(cBull, 60), border_width = 1, bgcolor = color.new(cBull, 88))
-        zStp := box.new(bar_index, entryPx, bar_index + timeExit, stpPx, border_color = color.new(cBear, 60), border_width = 1, bgcolor = color.new(cBear, 88))
+        zTgt := box.new(time, tgtPx, time + timeExit * 60000, entryPx, xloc = xloc.bar_time, border_color = color.new(cBull, 60), border_width = 1, bgcolor = color.new(cBull, 88))
+        zStp := box.new(time, entryPx, time + timeExit * 60000, stpPx, xloc = xloc.bar_time, border_color = color.new(cBear, 60), border_width = 1, bgcolor = color.new(cBear, 88))
     if showTrail
-        lnPath := line.new(bar_index, entryPx, bar_index, entryPx, width = 2, color = color.new(pos == 1 ? cBull : cBear, 25))
-        label.new(bar_index, entryPx, (pos == 1 ? "LONG" : "SHORT") + "  " + str.tostring(contracts) + "x\n" + str.tostring(entryPx, format.mintick), style = pos == 1 ? label.style_label_upper_right : label.style_label_lower_right, color = color.new(pos == 1 ? cBull : cBear, 10), textcolor = cInk, size = size.small)
+        lnPath := line.new(time, entryPx, time, entryPx, xloc = xloc.bar_time, width = 2, color = color.new(pos == 1 ? cBull : cBear, 25))
+        label.new(time, entryPx, xloc = xloc.bar_time, text = (pos == 1 ? "LONG" : "SHORT") + "  " + str.tostring(contracts) + "x\n" + str.tostring(entryPx, format.mintick), style = pos == 1 ? label.style_label_upper_right : label.style_label_lower_right, color = color.new(pos == 1 ? cBull : cBear, 10), textcolor = cInk, size = size.small)
     alert((pos == 1 ? "ORB LONG " : "ORB SHORT ") + syminfo.ticker + " @ " + str.tostring(entryPx, format.mintick) + " · target " + str.tostring(tgtPx, format.mintick) + " · stop " + str.tostring(stpPx, format.mintick) + " · " + str.tostring(contracts) + " contracts", alert.freq_once_per_bar)
 
 // ─────────────────────────────────────────────────────── live trade HUD ───
@@ -193,14 +194,14 @@ if pos != 0 and not justEntered
     openUsd = openPts * ptValue * contracts
     rMult   = openPts / stopPts
     if showTrail and not na(lnPath)
-        line.set_x2(lnPath, bar_index)
+        line.set_x2(lnPath, time)
         line.set_y2(lnPath, close)
         line.set_color(lnPath, color.new(openPts >= 0 ? cBull : cBear, 25))
     if showHUD
         if not na(lblHUD)
             label.delete(lblHUD)
         hudTxt = (openPts >= 0 ? "+" : "") + str.tostring(openPts, "#.#") + " pts    " + (openUsd >= 0 ? "+$" : "-$") + str.tostring(math.abs(openUsd), "#.##") + "\n" + str.tostring(rMult, "0.00") + "R    ·    " + str.tostring(math.max(0, timeExit - minsHeld)) + "m left"
-        lblHUD := label.new(bar_index, close, hudTxt, style = label.style_label_left, size = size.small, color = color.new(cInk, 12), textcolor = openPts >= 0 ? cBull : cBear)
+        lblHUD := label.new(time, close, xloc = xloc.bar_time, text = hudTxt, style = label.style_label_left, size = size.small, color = color.new(cInk, 12), textcolor = openPts >= 0 ? cBull : cBear)
 
 // ─────────────────────────────────────────────────────────────── exits ────
 hitStop = pos ==  1 ? low  <= stpPx : pos == -1 ? high >= stpPx : false
@@ -242,15 +243,15 @@ if doExit
         streak   := streak + 1
         worstRun := math.max(worstRun, streak)
     if showZones and not na(zTgt)
-        box.set_right(zTgt, bar_index)
-        box.set_right(zStp, bar_index)
+        box.set_right(zTgt, time)
+        box.set_right(zStp, time)
     if showTrail
         if not na(lnPath)
-            line.set_x2(lnPath, bar_index)
+            line.set_x2(lnPath, time)
             line.set_y2(lnPath, exitPx)
             line.set_color(lnPath, color.new(win ? cBull : cBear, 15))
         exTxt = exitWhy + "   " + (pts >= 0 ? "+" : "") + str.tostring(pts, "#.##") + " pts\n" + (usd >= 0 ? "+$" : "-$") + str.tostring(math.abs(usd), "#.##")
-        label.new(bar_index, exitPx, exTxt, style = label.style_label_left, size = size.small, color = color.new(win ? cBull : cBear, 10), textcolor = cInk)
+        label.new(time, exitPx, xloc = xloc.bar_time, text = exTxt, style = label.style_label_left, size = size.small, color = color.new(win ? cBull : cBear, 10), textcolor = cInk)
     if not na(lblHUD)
         label.delete(lblHUD)
         lblHUD := na
@@ -301,4 +302,4 @@ if showTable and barstate.islast
 
 // ───────────────────────────────────────────────────── timeframe guard ────
 if barstate.islast and not tfOK
-    label.new(bar_index, high, "Wrong timeframe\nUse an intraday chart of " + str.tostring(orMinutes) + " min or less — 1-minute is what the sheet assumes.", style = label.style_label_down, size = size.normal, color = color.new(cBear, 10), textcolor = cInk)
+    label.new(time, high, xloc = xloc.bar_time, text = "Wrong timeframe\nUse an intraday chart of " + str.tostring(orMinutes) + " min or less — 1-minute is what the sheet assumes.", style = label.style_label_down, size = size.normal, color = color.new(cBear, 10), textcolor = cInk)

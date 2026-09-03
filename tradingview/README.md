@@ -33,6 +33,27 @@
   - *Live trade HUD* — a small box pinned to the last bar while a trade is
     open, showing points, dollars, R multiple and minutes left.
 
+## Drawings are anchored to time, not to bar count
+
+Every box, line and label is created with `xloc = xloc.bar_time` and real
+`time` coordinates rather than Pine's default `bar_index`. Bar indices are
+renumbered when TradingView back-fills history as you scroll, so
+index-anchored drawings slide away from the candles they were drawn on.
+Timestamps do not move. If you edit the script, keep the `xloc.bar_time`
+argument on every `box.new`, `line.new` and `label.new`.
+
+## If a panel is still on the chart after updating
+
+TradingView stores each indicator instance's settings on the chart, and
+those saved settings win over new defaults in the code. Pasting a new
+version into the Pine Editor does not clear them. Remove the indicator from
+the chart entirely, then add it back, and the shipped defaults apply.
+
+Nothing this script draws can follow your mouse. Pine tables are pinned to a
+fixed chart corner and labels are pinned to a bar. A readout that tracks the
+cursor is TradingView's own: the crosshair legend, or the Data Window
+(`Ctrl`/`Cmd`+`I`), both toggled in the chart's right-hand toolbar.
+
 ## Two places it is deliberately pessimistic
 
 1. **Fills.** A stop order cannot fill better than the market. If the bar
