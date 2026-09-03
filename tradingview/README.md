@@ -23,9 +23,15 @@
 - Live **entry, target and stop** lines once a trade triggers.
 - A label when the first break goes *against* the OR direction — that is a
   no-trade day, the `Confirmed? = NO` row in the sheet.
-- A stats table: OR direction, current state, win rate, **the break-even
-  win rate this reward:risk requires**, profit factor, net points, running
-  P&L and the contract count the sizing tiers call for.
+- Optionally a stats panel and a live trade HUD. **Both ship switched
+  off**, because they are floating overlays that get in the way. Turn
+  either on under **Visuals**:
+  - *Stats panel* — a fixed corner table: OR direction, state, win rate,
+    **the break-even win rate this reward:risk requires**, profit factor,
+    net points, worst losing run and running P&L. Its corner is
+    selectable.
+  - *Live trade HUD* — a small box pinned to the last bar while a trade is
+    open, showing points, dollars, R multiple and minutes left.
 
 ## Two places it is deliberately pessimistic
 

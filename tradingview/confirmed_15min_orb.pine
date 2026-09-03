@@ -37,9 +37,10 @@ showMid   = input.bool(true, "OR midline",             group = gV)
 showGlow  = input.bool(true, "Glow on the armed side", group = gV)
 showZones = input.bool(true, "Target / stop zones",    group = gV)
 showTrail = input.bool(true, "Trade path + markers",   group = gV)
-showHUD   = input.bool(true, "Live trade HUD",         group = gV)
-showTable = input.bool(true, "Stats panel",            group = gV)
+showHUD   = input.bool(false, "Live trade HUD (floating box on the last bar)", group = gV)
+showTable = input.bool(false, "Stats panel (fixed corner table)", group = gV)
 showOpenL = input.bool(true, "09:30 marker",           group = gV)
+tblPosIn  = input.string("Top right", "Stats panel corner", options = ["Top right", "Top left", "Bottom right", "Bottom left", "Middle right"], group = gV)
 
 gC = "Colours"
 cBull = input.color(#00E0A4, "Bull",    group = gC, inline = "1")
@@ -269,7 +270,8 @@ plotshape(longTrig,  "Long entry",  shape.triangleup,   location.belowbar, cBull
 plotshape(shortTrig, "Short entry", shape.triangledown, location.abovebar, cBear, size = size.tiny)
 
 // ────────────────────────────────────────────────────────── stats panel ───
-var table tb = table.new(position.top_right, 2, 13, border_width = 0, frame_width = 1, frame_color = color.new(#2A3138, 30))
+tblPos = tblPosIn == "Top left" ? position.top_left : tblPosIn == "Bottom right" ? position.bottom_right : tblPosIn == "Bottom left" ? position.bottom_left : tblPosIn == "Middle right" ? position.middle_right : position.top_right
+var table tb = table.new(tblPos, 2, 13, border_width = 0, frame_width = 1, frame_color = color.new(#2A3138, 30))
 
 row(r, k, v, col, kbg) =>
     table.cell(tb, 0, r, k, text_size = size.small, text_color = cSlate, text_halign = text.align_left, bgcolor = kbg)
