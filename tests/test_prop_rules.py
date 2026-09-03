@@ -1,0 +1,88 @@
+"""Prop-firm rule simulator tests with hand-worked scenarios."""
+
+import pandas as pd
+import pytest
+
+from propquant.prop_rules import (FIRMS, PropRules, TrailMode,
+                                  simulate_account)
+
+
+def make_daily(pnls, min_exc=None, max_exc=None, start="2024-01-01"):
+    idx = pd.bdate_range(start, periods=len(pnls))
+    df = pd.DataFrame({"pnl": pnls}, index=idx)
+    df["min_excursion"] = min_exc if min_exc is not None else df["pnl"].clip(upper=0)
+    df["max_excursion"] = max_exc if max_exc is not None else df["pnl"].clip(lower=0)
+    return df
+
+
+RULES = PropRules(name="test", account_size=50_000, eval_profit_target=3_000,
+                  max_trailing_dd=2_000, trail_mode=TrailMode.EOD,
+                  daily_loss_limit=1_000, trail_stops_at_initial=True,
+                  consistency_pct=None)
+
+
+def test_bust_on_touching_floor():
+    out = simulate_account(make_daily([-500, -800, -800]), RULES)
+    # cumulative: -500, -1300, then -1300-800 = -2100 <= -2000 -> bust
+    assert out.busted and out.bust_date is not None
+
+
+def test_trailing_floor_exact():
+    daily = make_daily([750, 750, -1900], min_exc=[0, 0, -1900])
+    r = PropRules(**{**RULES.__dict__, "daily_loss_limit": None})
+    out = simulate_account(daily, r)
+    assert not out.busted          # dips to -400, floor is -500
+    daily2 = make_daily([750, 750, -2100], min_exc=[0, 0, -2100])
+    out2 = simulate_account(daily2, r)
+    assert out2.busted             # dips to -600 through the -500 floor
+
+
+def test_floor_locks_at_initial():
+    # +2500 profit: floor would be +500, but locks at 0 (initial balance)
+    daily = make_daily([2500, -2400], min_exc=[0, -2400])
+    r = PropRules(**{**RULES.__dict__, "daily_loss_limit": None})
+    out = simulate_account(daily, r)
+    # balance 2500, floor locked at 0; dip to 100 -> survives
+    assert not out.busted
+
+
+def test_intraday_trailing_uses_max_excursion():
+    # Apex-style: intraday peak +2600 raises floor to +100 (capped at 0
+    # by trail_stops_at_initial), so a fall back to +50 busts... capped
+    # floor = 0 -> fall to -100 busts.
+    daily = make_daily([0, -100], min_exc=[0, -100], max_exc=[2600, 0])
+    r = PropRules(**{**RULES.__dict__, "trail_mode": TrailMode.INTRADAY,
+                     "daily_loss_limit": None})
+    out = simulate_account(daily, r)
+    assert out.busted
+
+
+def test_eval_pass_and_payouts():
+    # steady +150/day for 3 months ≈ +3150/month
+    pnls = [150.0] * 63
+    out = simulate_account(make_daily(pnls), RULES,
+                           monthly_payout_target=2000, payout_buffer=500)
+    assert out.passed_eval
+    assert out.payout_months() >= 2
+    assert out.total_paid_out >= 4000
+
+
+def test_consistency_rule_blocks_payout():
+    r = PropRules(**{**RULES.__dict__, "consistency_pct": 0.5,
+                     "daily_loss_limit": None})
+    # one huge day dominates the month -> no payout allowed
+    pnls = [3000.0] + [10.0] * 21
+    out = simulate_account(make_daily(pnls), r, monthly_payout_target=1000)
+    assert out.passed_eval
+    assert out.payout_months() == 0
+
+
+def test_daily_loss_limit_caps_day():
+    daily = make_daily([-1500], min_exc=[-1500])
+    out = simulate_account(daily, RULES)
+    assert out.daily_limit_hits == 1
+    assert out.final_balance == pytest.approx(-1000)  # flattened at limit
+
+
+def test_firm_presets_load():
+    assert set(FIRMS) >= {"topstep_50k", "topstep_100k", "apex_50k"}
