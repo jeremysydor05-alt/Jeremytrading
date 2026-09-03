@@ -1,0 +1,285 @@
+//@version=5
+// =============================================================================
+// CONFIRMED 15-MIN ORB  —  NQ / MNQ
+// Built to the "Quick Reference" tab of ORB_Backtest_Template.xlsx
+//
+//   Opening range   09:30-09:44 ET, mark the high and the low
+//   Confirmation    the OR candle must CLOSE above the 09:30 open (bullish)
+//                   or below it (bearish)
+//   Long            bullish OR only, on a break above the OR high
+//   Short           bearish OR only, on a break below the OR low
+//   Target          +30 points        Stop  -80 points
+//   Time exit       flat after 30 minutes if neither level is hit
+//   Frequency       one trade per day, and the day is done either way
+//
+// If the FIRST break is against the OR direction, the day is skipped -- that
+// is the "Confirmed? = NO" row in the sheet.
+//
+// Run it on a 1-minute chart. Anything coarser than 15m cannot resolve the
+// opening range and the script will say so.
+// =============================================================================
+indicator("Confirmed 15-Min ORB", overlay = true,
+     max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500)
+
+// ---------------------------------------------------------------- inputs ---
+grpS       = "Strategy"
+orMinutes  = input.int(15,  "Opening range (minutes)", minval = 1,  group = grpS)
+targetPts  = input.float(30, "Target (points)",        minval = 0.25, step = 0.25, group = grpS)
+stopPts    = input.float(80, "Stop (points)",          minval = 0.25, step = 0.25, group = grpS)
+timeExit   = input.int(30,  "Time exit (minutes)",     minval = 1,  group = grpS)
+tz         = input.string("America/New_York", "Timezone", group = grpS)
+
+grpR       = "Risk / sizing"
+ptValue    = input.float(2.0, "Point value per contract ($)", minval = 0.01, group = grpR,
+     tooltip = "MNQ = $2, NQ = $20")
+tierLo     = input.float(-400, "Drop to 1 contract below ($)", group = grpR)
+tierHi     = input.float(400,  "Go to 3 contracts above ($)",  group = grpR)
+weeklyRst  = input.bool(true, "Reset running P&L each week", group = grpR,
+     tooltip = "Matches the Cumulative column in the workbook, which restarts on Mondays")
+
+grpD       = "Display"
+showBox    = input.bool(true, "Opening-range box",   group = grpD)
+showLvls   = input.bool(true, "Entry / target / stop lines", group = grpD)
+showLbls   = input.bool(true, "Trade labels",        group = grpD)
+showTable  = input.bool(true, "Statistics table",    group = grpD)
+cUp        = input.color(color.new(#0F6B51, 0),  "Long",  group = grpD, inline = "c")
+cDn        = input.color(color.new(#A9431E, 0),  "Short", group = grpD, inline = "c")
+cBox       = input.color(color.new(#5F6F68, 85), "OR box", group = grpD)
+
+// ------------------------------------------------------------- time setup ---
+nyH   = hour(time, tz)
+nyM   = minute(time, tz)
+tod   = nyH * 60 + nyM                       // minutes since NY midnight
+openM = 9 * 60 + 30                          // 09:30
+orEnd = openM + orMinutes - 1                // last minute of the OR
+closeM = 16 * 60                             // 16:00
+
+inOR      = tod >= openM and tod <= orEnd
+afterOR   = tod > orEnd and tod < closeM
+nyDate    = dayofmonth(time, tz)
+newDay    = nyDate != nyDate[1]
+isIntraday = timeframe.isintraday
+tfMins    = timeframe.multiplier
+tfOK      = isIntraday and tfMins <= orMinutes
+
+// --------------------------------------------------------------- state -----
+var float orH        = na
+var float orL        = na
+var float sessOpen   = na
+var bool  orDone     = false
+var int   orDir      = 0          // +1 bullish, -1 bearish, 0 doji
+var bool  dayDone    = false      // traded, or skipped on a wrong-way break
+var int   pos        = 0          // +1 long, -1 short, 0 flat
+var float entryPx    = na
+var float tgtPx      = na
+var float stpPx      = na
+var int   entryTime  = na
+var float runPnl     = 0.0        // running $ P&L, drives the size tier
+var int   nTrades    = 0
+var int   nWins      = 0
+var int   nLoss      = 0
+var float sumPts     = 0.0
+var float grossWin   = 0.0
+var float grossLoss  = 0.0
+var int   streak     = 0
+var int   worstRun   = 0
+var box   orBox      = na
+
+// weekly reset of the running P&L, matching the workbook
+isNewWeek = weeklyRst and dayofweek(time, tz) == dayofweek.monday and
+     dayofweek(time[1], tz) != dayofweek.monday
+
+if newDay
+    orH      := na
+    orL      := na
+    sessOpen := na
+    orDone   := false
+    orDir    := 0
+    dayDone  := false
+    if isNewWeek
+        runPnl := 0.0
+
+// contracts for this trade, from the running P&L
+contracts = runPnl < tierLo ? 1 : runPnl > tierHi ? 3 : 2
+
+// ------------------------------------------------- build the opening range ---
+if inOR and tfOK
+    if na(orH)
+        orH      := high
+        orL      := low
+        sessOpen := open
+        if showBox
+            orBox := box.new(bar_index, high, bar_index, low,
+                 border_color = color.new(cBox, 40), bgcolor = cBox)
+    else
+        orH := math.max(orH, high)
+        orL := math.min(orL, low)
+    if not na(orBox)
+        box.set_top(orBox, orH)
+        box.set_bottom(orBox, orL)
+        box.set_right(orBox, bar_index + 1)
+
+// close of the OR window fixes the direction
+if tfOK and tod == orEnd and not orDone
+    orDone := true
+    orDir  := close > sessOpen ? 1 : close < sessOpen ? -1 : 0
+
+// extend the box across the session so the levels stay visible
+if afterOR and showBox and not na(orBox)
+    box.set_right(orBox, bar_index + 1)
+
+// ------------------------------------------------------------ entries ------
+longTrigger  = orDone and orDir ==  1 and not dayDone and pos == 0 and afterOR and high >= orH
+shortTrigger = orDone and orDir == -1 and not dayDone and pos == 0 and afterOR and low  <= orL
+// a first break AGAINST the OR direction kills the day: "Confirmed? = NO"
+wrongWay     = orDone and not dayDone and pos == 0 and afterOR and
+     ((orDir == 1 and low <= orL) or (orDir == -1 and high >= orH))
+
+if wrongWay and not (longTrigger or shortTrigger)
+    dayDone := true
+    if showLbls
+        label.new(bar_index, orDir == 1 ? orL : orH,
+             "no trade\nbroke against OR", style = label.style_label_up,
+             color = color.new(color.gray, 70), textcolor = color.gray, size = size.tiny)
+
+if longTrigger
+    // a stop order cannot fill better than the market: if the bar opened
+    // above the level, you are filled at the open, not at the level
+    entryPx   := math.max(orH, open)
+    tgtPx     := entryPx + targetPts
+    stpPx     := entryPx - stopPts
+    pos       := 1
+    entryTime := time
+    dayDone   := true
+
+if shortTrigger
+    entryPx   := math.min(orL, open)
+    tgtPx     := entryPx - targetPts
+    stpPx     := entryPx + stopPts
+    pos       := -1
+    entryTime := time
+    dayDone   := true
+
+justEntered = (longTrigger or shortTrigger)
+
+if justEntered and showLbls
+    label.new(bar_index, pos == 1 ? stpPx : tgtPx,
+         (pos == 1 ? "LONG " : "SHORT ") + str.tostring(contracts) + "x @ " +
+         str.tostring(entryPx, format.mintick),
+         style = pos == 1 ? label.style_label_up : label.style_label_down,
+         color = color.new(pos == 1 ? cUp : cDn, 20), textcolor = color.white,
+         size = size.small)
+
+if justEntered
+    alert((pos == 1 ? "ORB LONG " : "ORB SHORT ") + syminfo.ticker +
+         "  entry " + str.tostring(entryPx, format.mintick) +
+         "  target " + str.tostring(tgtPx, format.mintick) +
+         "  stop " + str.tostring(stpPx, format.mintick) +
+         "  size " + str.tostring(contracts), alert.freq_once_per_bar)
+
+// -------------------------------------------------------------- exits ------
+minsHeld  = math.floor((time - nz(entryTime, time)) / 60000)
+hitStop   = pos ==  1 ? low  <= stpPx : pos == -1 ? high >= stpPx : false
+hitTgt    = pos ==  1 ? high >= tgtPx : pos == -1 ? low  <= tgtPx : false
+timedOut  = pos != 0 and minsHeld >= timeExit
+sessOver  = pos != 0 and tod >= closeM
+
+exitPx   = 0.0
+exitWhy  = ""
+doExit   = false
+// stop is checked FIRST: within one bar you cannot know which came first,
+// and assuming the favourable one is how a backtest flatters itself
+if pos != 0 and not justEntered
+    if hitStop
+        exitPx  := stpPx
+        exitWhy := "SL"
+        doExit  := true
+    else if hitTgt
+        exitPx  := tgtPx
+        exitWhy := "TP"
+        doExit  := true
+    else if timedOut or sessOver
+        exitPx  := close
+        exitWhy := timedOut ? "TIME" : "EOD"
+        doExit  := true
+
+if doExit
+    pts   = pos == 1 ? exitPx - entryPx : entryPx - exitPx
+    usd   = pts * ptValue * contracts
+    nTrades  += 1
+    sumPts   += pts
+    runPnl   += usd
+    if pts > 0
+        nWins     += 1
+        grossWin  += pts
+        streak    := 0
+    else
+        nLoss     += 1
+        grossLoss += math.abs(pts)
+        streak    += 1
+        worstRun  := math.max(worstRun, streak)
+    if showLbls
+        label.new(bar_index, exitPx,
+             exitWhy + "  " + (pts >= 0 ? "+" : "") + str.tostring(pts, "#.##") + " pts\n" +
+             (usd >= 0 ? "+$" : "-$") + str.tostring(math.abs(usd), "#.##"),
+             style = label.style_label_left,
+             color = color.new(pts > 0 ? cUp : cDn, 25), textcolor = color.white,
+             size = size.tiny)
+    alert("ORB exit " + exitWhy + "  " + str.tostring(pts, "#.##") + " pts  " +
+         syminfo.ticker, alert.freq_once_per_bar)
+    pos       := 0
+    entryPx   := na
+    tgtPx     := na
+    stpPx     := na
+    entryTime := na
+
+// --------------------------------------------------------- levels on chart ---
+plot(showLvls and pos != 0 ? entryPx : na, "Entry",  color = color.gray, style = plot.style_linebr)
+plot(showLvls and pos != 0 ? tgtPx   : na, "Target", color = cUp,        style = plot.style_linebr, linewidth = 2)
+plot(showLvls and pos != 0 ? stpPx   : na, "Stop",   color = cDn,        style = plot.style_linebr, linewidth = 2)
+plot(showBox and orDone and afterOR ? orH : na, "OR High", color = color.new(cBox, 20), style = plot.style_linebr)
+plot(showBox and orDone and afterOR ? orL : na, "OR Low",  color = color.new(cBox, 20), style = plot.style_linebr)
+
+// --------------------------------------------------------------- table -----
+var table tbl = table.new(position.top_right, 2, 11,
+     border_width = 1, frame_width = 1, frame_color = color.new(color.gray, 60))
+
+f_row(_r, _k, _v, _col) =>
+    table.cell(tbl, 0, _r, _k, text_size = size.small, text_color = color.gray,
+         text_halign = text.align_left,  bgcolor = color.new(color.black, 85))
+    table.cell(tbl, 1, _r, _v, text_size = size.small, text_color = _col,
+         text_halign = text.align_right, bgcolor = color.new(color.black, 85))
+
+if showTable and barstate.islast
+    winRate = nTrades > 0 ? nWins / nTrades * 100 : 0.0
+    pf      = grossLoss > 0 ? grossWin / grossLoss : na
+    beRate  = targetPts + stopPts > 0 ? stopPts / (targetPts + stopPts) * 100 : 0.0
+    dirTxt  = not orDone ? "waiting for 09:44" :
+         orDir ==  1 ? "bullish - longs only" :
+         orDir == -1 ? "bearish - shorts only" : "doji - no trade"
+    stateTx = pos == 1 ? "LONG open" : pos == -1 ? "SHORT open" :
+         dayDone ? "done for the day" : orDone ? "armed" : "pre-range"
+    f_row(0, "CONFIRMED 15-MIN ORB", "", color.white)
+    f_row(1, "OR direction", dirTxt, orDir == 1 ? cUp : orDir == -1 ? cDn : color.gray)
+    f_row(2, "State",        stateTx, pos != 0 ? color.yellow : color.silver)
+    f_row(3, "OR high / low",
+         na(orH) ? "-" : str.tostring(orH, format.mintick) + " / " + str.tostring(orL, format.mintick),
+         color.silver)
+    f_row(4, "Trades",   str.tostring(nTrades), color.silver)
+    f_row(5, "Win rate", str.tostring(winRate, "#.#") + "%",
+         winRate >= beRate ? cUp : cDn)
+    f_row(6, "Break-even needed", str.tostring(beRate, "#.#") + "%", color.orange)
+    f_row(7, "Profit factor", na(pf) ? "-" : str.tostring(pf, "#.##"),
+         na(pf) ? color.gray : pf > 1 ? cUp : cDn)
+    f_row(8, "Net points", str.tostring(sumPts, "#.#"), sumPts >= 0 ? cUp : cDn)
+    f_row(9, "Running P&L", "$" + str.tostring(runPnl, "#.##"), runPnl >= 0 ? cUp : cDn)
+    f_row(10, "Next size", str.tostring(contracts) + " contract" + (contracts > 1 ? "s" : ""),
+         contracts == 1 ? cDn : contracts == 3 ? cUp : color.silver)
+
+// ------------------------------------------------------ timeframe warning ---
+if barstate.islast and not tfOK
+    label.new(bar_index, high,
+         "Wrong timeframe.\nUse an intraday chart of " + str.tostring(orMinutes) +
+         " minutes or less\n(1-minute is what the sheet assumes).",
+         style = label.style_label_down, color = color.new(color.red, 15),
+         textcolor = color.white, size = size.normal)
