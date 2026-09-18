@@ -4,6 +4,68 @@ Honest running record. Every entry states what was done, what the
 numbers were, and what is still unknown. Nothing is deleted to make the
 history look cleaner.
 
+## 2026-09-18 — Entry 3: ES, lengths 2-15, ranked by how OFTEN a big run happens
+
+**Question:** across every start minute and every range length from 2 to
+15 minutes, which time produces the most breakouts *and* long runs?
+
+**First finding is that half the question is degenerate.** With the
+breakout defined as "first close outside the range, any time before the
+session close", 77% of the 19,201 windows break out on 100% of sessions,
+and the only ones below 99% are pressed against 16:59 with a minute of
+runway. Breakout *count* cannot rank anything. Ranking by breakout rate
+alone returns 2-minute overnight windows (19:34-19:36 and friends) that
+break within 30 minutes every single session and then go nowhere — 3.9
+expected points. Frequency of a *large* run is the question that has an
+answer, so that is what `scripts/orb_frequency.py` scores.
+
+**Headline — days per year with a run of 10+ points (ES, 1,043 sessions,
+~4.14 trading years):**
+
+| window | len | days/yr ≥10 pts | days/yr ≥20 pts | exp pts/session |
+|---|---|---|---|---|
+| **09:28–09:30** | 2m | **70.1** | 40.3 | 11.09 |
+| 09:26–09:30 | 4m | 69.8 | 41.1 | 10.96 |
+| 09:24–09:29 | 5m | 69.1 | 40.1 | 10.82 |
+| 09:47–09:56 | 9m | 66.4 | **42.3** | 11.07 |
+| 09:30–09:45 (classic) | 15m | 57.3 | 36.5 | 10.06 |
+
+The pre-open cluster (09:20–09:30) wins on 10-point days; the post-open
+cluster (09:46–09:57) wins on 20-point days. The classic 09:30–09:45
+gives 57.3 big days a year against the winner's 70.1 — about 22% fewer.
+
+**Expected points per session is the same ranking as Entry 1's mean**,
+because breakout rate is ~1.0 everywhere: 09:42–09:49 at 11.22. Counting
+no-breakout days as zero changes essentially nothing outside the last
+hour of the session.
+
+**Variance explained (weighted, across all 19,201 windows):**
+
+| metric | end minute | start minute | length |
+|---|---|---|---|
+| days/yr ≥10 pts | **99.0%** | 95.7% | **0.0%** |
+| exp pts/session | 98.7% | 95.4% | 0.0% |
+| breakout rate ≤30 min | 62.2% | 54.1% | 27.3% |
+
+Entry 1 found end-minute dominance for average run; it is stronger for
+frequency. Length explains **0.0%** — the best window of every single
+length from 2 to 15 lands in the 09:17–09:59 band, and the frequency only
+drifts from 70.1 (2-minute) to 64.3 (14-minute). Length only matters for
+the one metric it should: whether the break happens on a clock (27.3%).
+
+**Best closing minute, pooled over every length that can end there:**
+09:30 (67.0 days/yr), then 09:29, 09:28, 09:31, 09:59.
+
+**If the open is unavailable**, the best alternative by end-hour is
+**08:28–08:30** — the 08:30 ET data release — at 59.4 days/yr ≥10 pts.
+After that 11:02–11:05 and 13:23–13:26 at ~46.9. Everything overnight is
+20–33.
+
+**Caveat carried forward:** runs are still maximum favourable excursion,
+not realised P&L, and "70 days a year over 10 points" is 70 days out of
+~252 — 28% of sessions. The other 72% are the small fast failures from
+Entry 2.
+
 ## 2026-08-22 — Entry 2: how long ES breakouts stay outside the range
 
 **Question:** on average, when does the candle close back inside the range
