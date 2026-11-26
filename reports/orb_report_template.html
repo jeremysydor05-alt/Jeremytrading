@@ -1,0 +1,910 @@
+<title>The 09:30 Cliff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  color-scheme: light;
+  --ground:#f4f6f9;
+  --surface:#ffffff;
+  --surface-2:#eef1f6;
+  --line:#dbe1ea;
+  --line-soft:#e8ecf2;
+  --ink:#0c1116;
+  --ink-2:#5a6675;
+  --ink-3:#8b96a5;
+  --accent:#2a78d6;
+  --accent-soft:#e7f0fc;
+  --flag:#c8511f;
+  --flag-soft:#fbeade;
+  --shadow:0 1px 2px rgba(12,17,22,.06),0 8px 24px -12px rgba(12,17,22,.14);
+  --r:10px;
+  --measure:66ch;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --ground:#0e1116;
+    --surface:#161b22;
+    --surface-2:#1c222b;
+    --line:#2b333f;
+    --line-soft:#232a34;
+    --ink:#e7edf5;
+    --ink-2:#98a5b6;
+    --ink-3:#6b7789;
+    --accent:#3987e5;
+    --accent-soft:#16243a;
+    --flag:#e8763f;
+    --flag-soft:#33200f;
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --ground:#0e1116;
+  --surface:#161b22;
+  --surface-2:#1c222b;
+  --line:#2b333f;
+  --line-soft:#232a34;
+  --ink:#e7edf5;
+  --ink-2:#98a5b6;
+  --ink-3:#6b7789;
+  --accent:#3987e5;
+  --accent-soft:#16243a;
+  --flag:#e8763f;
+  --flag-soft:#33200f;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px -14px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
+.col{max-width:var(--measure)}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.3rem,5.6vw,4.1rem);font-weight:800;line-height:1.02;letter-spacing:-.022em}
+h2{font-size:clamp(1.5rem,2.6vw,2.05rem);font-weight:700;line-height:1.12;letter-spacing:-.015em}
+h3{font-size:1.06rem;font-weight:600;letter-spacing:-.005em}
+p{margin:0 0 1.05em}
+a{color:var(--accent)}
+strong{font-weight:600}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);
+}
+
+/* ---------- masthead ---------- */
+header.top{padding:76px 0 44px;border-bottom:1px solid var(--line)}
+header.top .lede{font-size:1.24rem;line-height:1.5;color:var(--ink-2);max-width:60ch;margin-top:1.1rem}
+.meta-strip{
+  display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:30px;
+  font-family:"IBM Plex Mono",monospace;font-size:.76rem;color:var(--ink-3);
+}
+.meta-strip b{color:var(--ink-2);font-weight:500}
+
+/* ---------- sections ---------- */
+section{padding:60px 0;border-bottom:1px solid var(--line-soft)}
+section:last-of-type{border-bottom:0}
+.shead{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.shead .num{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--flag);
+  letter-spacing:.1em;padding-top:.35em;
+}
+.sub{color:var(--ink-2);margin-top:.5rem}
+
+/* ---------- answer cards ---------- */
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin:30px 0 26px}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 22px 20px;box-shadow:var(--shadow);
+}
+.card .tag{
+  display:inline-flex;align-items:center;gap:7px;font-family:"IBM Plex Mono",monospace;
+  font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+}
+.card .tag i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
+.win{
+  font-family:"IBM Plex Mono",monospace;font-size:clamp(1.7rem,3.3vw,2.3rem);
+  font-weight:600;letter-spacing:-.02em;margin:.42em 0 .1em;color:var(--ink);
+}
+.win .len{font-size:.5em;color:var(--ink-2);font-weight:400;letter-spacing:0}
+.bigfig{display:flex;align-items:baseline;gap:9px;margin-top:14px}
+.bigfig .v{font-family:"IBM Plex Mono",monospace;font-size:2.05rem;font-weight:600;line-height:1;color:var(--flag)}
+.bigfig .u{font-size:.85rem;color:var(--ink-2)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:16px 0 0;
+  font-size:.83rem;border-top:1px solid var(--line-soft);padding-top:14px}
+.card dt{color:var(--ink-3)}
+.card dd{margin:0;text-align:right;font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+
+/* ---------- stat tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:26px 0 0}
+.tile{background:var(--surface-2);border-radius:var(--r);padding:16px 18px;border:1px solid var(--line-soft)}
+.tile .v{font-family:"IBM Plex Mono",monospace;font-size:1.6rem;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+.tile .k{font-size:.79rem;color:var(--ink-2);margin-top:5px;line-height:1.35}
+
+/* ---------- callout ---------- */
+.callout{
+  border-left:3px solid var(--flag);background:var(--flag-soft);
+  padding:16px 20px;border-radius:0 var(--r) var(--r) 0;margin:26px 0;
+}
+.callout p{margin:0;font-size:.95rem}
+.callout p+p{margin-top:.7em}
+
+/* ---------- controls ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:26px 0 18px}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{
+  font:inherit;font-family:"IBM Plex Mono",monospace;font-size:.78rem;
+  background:none;border:0;color:var(--ink-2);padding:6px 14px;border-radius:6px;cursor:pointer;
+}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:500}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ctl-label{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3)}
+
+/* ---------- figures ---------- */
+figure{margin:0}
+.figbox{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px 18px 12px;box-shadow:var(--shadow);position:relative;
+}
+.figtitle{font-size:.95rem;font-weight:600;margin-bottom:2px}
+.figsub{font-size:.8rem;color:var(--ink-2);margin-bottom:14px}
+canvas{display:block;width:100%;touch-action:none}
+figcaption{font-size:.8rem;color:var(--ink-2);margin-top:12px;max-width:78ch}
+
+.tooltip{
+  position:absolute;pointer-events:none;z-index:10;opacity:0;transition:opacity .1s;
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;
+  padding:9px 11px;box-shadow:var(--shadow);font-size:.78rem;line-height:1.45;
+  font-family:"IBM Plex Mono",monospace;white-space:nowrap;
+}
+.tooltip .tw{font-weight:600;font-size:.84rem}
+.tooltip .tv{color:var(--flag);font-weight:600}
+.tooltip .td{color:var(--ink-2)}
+
+/* colour bar */
+.cbar{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.cbar .ramp{height:10px;flex:1;min-width:180px;border-radius:3px;border:1px solid var(--line)}
+.cbar .lab{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--ink-2)}
+
+/* ---------- tables ---------- */
+.tscroll{overflow-x:auto;margin:22px 0 0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.83rem}
+th,td{padding:9px 13px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
+th{
+  font-family:"IBM Plex Mono",monospace;font-size:.7rem;font-weight:500;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-3);text-align:right;
+  position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);
+}
+th:first-child,td:first-child{text-align:left}
+td{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface-2)}
+tr.hi td{background:var(--flag-soft)}
+tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--flag)}
+.pos{color:var(--ink)}
+.dim{color:var(--ink-3)}
+
+/* ---------- defs list ---------- */
+.defs{display:grid;gap:2px;margin-top:24px}
+.def{display:grid;grid-template-columns:150px 1fr;gap:20px;padding:14px 0;border-top:1px solid var(--line-soft)}
+.def dt{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--flag);padding-top:2px}
+.def dd{margin:0;font-size:.93rem;color:var(--ink-2)}
+.def dd b{color:var(--ink);font-weight:600}
+
+footer{padding:46px 0 0;color:var(--ink-3);font-size:.82rem}
+footer code{font-family:"IBM Plex Mono",monospace;background:var(--surface-2);
+  padding:2px 6px;border-radius:4px;color:var(--ink-2)}
+
+@media (max-width:640px){
+  .def{grid-template-columns:1fr;gap:4px}
+  header.top{padding:48px 0 34px}
+  section{padding:44px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Opening-range breakout · exhaustive window sweep</div>
+  <h1>The 09:30 cliff</h1>
+  <p class="lede">Every opening range that could be drawn on a 24-hour futures
+  session — all 1,380 start minutes, every length from 2 to 30 minutes — measured
+  by how far price runs after the first candle closes outside it. Nearly 40,000
+  windows per instrument, four years of one-minute bars. One factor explains
+  almost everything, and it is not the one the strategy is usually written around:
+  what matters is the minute the range <em>ends</em>.</p>
+  <div class="meta-strip">
+    <span><b id="m-sess">—</b> CME sessions</span>
+    <span><b id="m-span">—</b></span>
+    <span><b id="m-combos">—</b> windows per instrument</span>
+    <span>ES &amp; NQ front-month · <b>Databento GLBX.MDP3</b></span>
+  </div>
+</header>
+
+<section id="answer">
+  <div class="shead"><span class="num">01</span><h2>The answer</h2></div>
+  <p class="sub col">Ranked by average run in index points, excluding sessions where
+  the window never broke out — the two rules you picked.</p>
+
+  <div class="answers" id="answer-cards"></div>
+
+  <div class="callout">
+    <p><strong>The single winner is not the finding — the neighbourhood is.</strong>
+    On ES, roughly the top 40 windows sit within one standard error of each other:
+    <span class="mono">09:42–09:49</span> wins on the decimal, but a paired
+    bootstrap cannot separate it from anything between about
+    <span class="mono">09:26</span> and <span class="mono">09:56</span>. Treat the
+    answer as a band around the cash open, not a magic minute.</p>
+    <p>On NQ the result is sharper: the two-minute range <em>immediately before</em>
+    the bell, <span class="mono">09:28–09:30</span>, beats the classic
+    <span class="mono">09:30–09:45</span> range by 19.4 points on average, and that
+    gap <em>is</em> statistically significant.</p>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section id="clock">
+  <div class="shead"><span class="num">02</span><h2>The whole clock, at once</h2></div>
+  <p class="sub col">Each column is a start minute of the CME session (18:00 ET
+  through 16:59 ET); each row is a range length. Colour is the average run. The
+  entire result is the one dark stripe.</p>
+
+  <div class="controls">
+    <span class="ctl-label">Instrument</span>
+    <div class="seg" id="seg-inst" role="group" aria-label="Instrument">
+      <button data-v="ES" aria-pressed="true">ES</button>
+      <button data-v="NQ" aria-pressed="false">NQ</button>
+    </div>
+    <span class="ctl-label">Measure</span>
+    <div class="seg" id="seg-metric" role="group" aria-label="Measure">
+      <button data-v="pts" aria-pressed="true">Index points</button>
+      <button data-v="r" aria-pressed="false">Multiples of range (R)</button>
+    </div>
+  </div>
+
+  <figure class="figbox">
+    <div class="figtitle" id="fig1-title">—</div>
+    <div class="figsub" id="fig1-sub">—</div>
+    <canvas id="cv-main" height="420" aria-label="Heat map of average breakout run by opening-range start minute and length"></canvas>
+    <div class="tooltip" id="tip-main"></div>
+    <canvas id="cv-cbar" height="38" aria-label="Colour scale legend"></canvas>
+    <figcaption id="fig1-cap">—</figcaption>
+  </figure>
+
+  <figure class="figbox" style="margin-top:18px">
+    <div class="figtitle">The open, magnified — 08:30 to 11:00 ET</div>
+    <div class="figsub">Same data, rescaled to this window's own range so the
+    internal structure is visible. Note the diagonal ridges.</div>
+    <canvas id="cv-zoom" height="300" aria-label="Heat map zoomed to the 08:30 to 11:00 ET window"></canvas>
+    <div class="tooltip" id="tip-zoom"></div>
+    <figcaption>Those ridges run diagonally, and that is the whole finding in one
+    picture. A diagonal on these axes is a line of constant <em>end</em> time: as
+    the start slides later, the length shortens to finish at the same minute. The
+    ridges mean windows that end together perform together, whatever their length.</figcaption>
+  </figure>
+</section>
+
+<section id="endtime">
+  <div class="shead"><span class="num">03</span><h2>It is the end of the range that matters</h2></div>
+  <p class="sub col">Decompose the variance in average run across all 39,556 windows
+  into the three things that define a window. The result is lopsided enough to
+  change how the strategy should be written.</p>
+
+  <div class="tiles" id="tiles-drivers"></div>
+
+  <figure class="figbox" style="margin-top:24px">
+    <div class="figtitle" id="fig2-title">—</div>
+    <div class="figsub">Average run against the minute the opening range closes,
+    pooled over every range length that can end at that minute.</div>
+    <canvas id="cv-end" height="260" aria-label="Average run by the minute the opening range ends"></canvas>
+    <div class="tooltip" id="tip-end"></div>
+    <figcaption id="fig2-cap">—</figcaption>
+  </figure>
+
+  <div class="callout">
+    <p><strong>Practical form of the answer.</strong> Stop thinking about it as
+    "the 09:30 to 09:45 range". Pick the minute you want the range to
+    <em>close</em> — around <span class="mono" id="ee-nq">09:30</span> on NQ,
+    anywhere from <span class="mono">09:47</span> to <span class="mono">09:56</span>
+    on ES — and then choose the length for whatever risk you want the range width
+    to give you. Length moves the average run by well under a point across the
+    entire 2-to-30-minute span; it mostly just decides how big your stop is.</p>
+  </div>
+</section>
+
+<section id="real">
+  <div class="shead"><span class="num">04</span><h2>Is it real, or the luckiest of 40,000 numbers?</h2></div>
+  <p class="sub col">Take the maximum of 39,556 noisy estimates and you will always
+  get something impressive. Three checks that the sweep did not simply find noise.</p>
+
+  <h3 style="margin-top:34px">Four independent 12-month periods</h3>
+  <p class="sub col" style="font-size:.9rem">Re-run the entire sweep on each year
+  separately. If the best window wandered across the clock, there would be nothing
+  here.</p>
+  <div class="tscroll"><table id="tbl-periods"><thead><tr>
+    <th>Period</th><th>Best window that year</th><th>Len</th><th>Avg run</th>
+    <th>Rank of the 4-year winner</th><th>Percentile</th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <h3 style="margin-top:38px">Paired bootstrap against the winner</h3>
+  <p class="sub col" style="font-size:.9rem">Compared on the same sessions, so the
+  shared day-to-day variance cancels. A bar crossing zero means the two windows are
+  indistinguishable.</p>
+  <figure class="figbox" style="margin-top:16px">
+    <canvas id="cv-boot" height="300" aria-label="Paired bootstrap differences versus the winning window"></canvas>
+    <figcaption>Difference in average run versus the winning window, with a 20,000-sample
+    paired bootstrap 95% interval. Negative means worse than the winner.</figcaption>
+  </figure>
+  <div class="tscroll"><table id="tbl-boot"><thead><tr>
+    <th>Window</th><th>Avg run</th><th>Median</th><th>vs winner</th>
+    <th>95% interval</th><th>Verdict</th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <h3 style="margin-top:38px">Where the leaderboard lives</h3>
+  <div class="tiles" id="tiles2"></div>
+</section>
+
+<section id="leaders">
+  <div class="shead"><span class="num">05</span><h2>The leaderboard</h2></div>
+  <p class="sub col">Top twelve windows by average run, with the bootstrap interval
+  and the year-by-year breakdown. Note how close the means are, and how wide the
+  intervals — that is the whole case for reading this as a band.</p>
+  <div class="tscroll"><table id="tbl-lead"><thead><tr id="lead-head"></tr></thead><tbody></tbody></table></div>
+  <p class="sub" style="font-size:.83rem;margin-top:14px">2022 and 2026 are partial
+  calendar years (the sample starts 22 Aug 2022 and ends 21 Aug 2026).</p>
+</section>
+
+<section id="defs">
+  <div class="shead"><span class="num">06</span><h2>What "run" means here</h2></div>
+  <p class="sub col">Every one of these choices changes the answer, so they are
+  stated rather than assumed.</p>
+  <dl class="defs">
+    <div class="def"><dt>Session</dt><dd>The CME trade session, <b>18:00 ET to 16:59 ET</b>.
+      17:00–17:59 ET is the daily maintenance halt and carries no bars, so there are
+      <b>1,380 possible start minutes</b>, not 1,440. Working in local Eastern time
+      makes the boundary DST-correct on both sides of the clock change.</dd></div>
+    <div class="def"><dt>Opening range</dt><dd>The high and low — <b>wicks, not closes</b> —
+      of the bars inside the window. <span class="mono">09:28–09:30</span> means the
+      09:28 and 09:29 bars; the breakout search starts at 09:30.</dd></div>
+    <div class="def"><dt>Breakout</dt><dd>The <b>first one-minute candle to close strictly
+      outside</b> the range, in either direction, however long that takes. Touching the
+      boundary is not a break.</dd></div>
+    <div class="def"><dt>Run</dt><dd>Maximum favourable excursion measured <b>from the
+      breakout candle's close</b>, running until the first candle that <b>closes back
+      inside the range</b> — your chosen stopping rule. If price never re-enters, the
+      run is capped at the session end.</dd></div>
+    <div class="def"><dt>Average</dt><dd>Mean over sessions that actually produced a
+      breakout; no-breakout sessions are <b>excluded</b>, as you asked. In practice this
+      barely matters — the breakout rate is 100% for essentially every window outside
+      the last hour of the session.</dd></div>
+  </dl>
+</section>
+
+<section id="caveats">
+  <div class="shead"><span class="num">07</span><h2>Four things this number is not</h2></div>
+  <dl class="defs">
+    <div class="def"><dt>Not P&amp;L</dt><dd>A run is the <b>best price the market offered</b>
+      after the breakout, not what a strategy banks. Nobody exits at the exact high.
+      Treat 11 ES points as the size of the opportunity, not the size of the cheque.</dd></div>
+    <div class="def"><dt>Not typical</dt><dd>The distribution is violently right-skewed.
+      The winning ES window averages <b>11.2 points but its median is 3.0</b>; the 90th
+      percentile is 32.2. The average is made by a minority of trend days, and most
+      sessions look nothing like it.</dd></div>
+    <div class="def"><dt>Not a stable point estimate</dt><dd>Averages rose sharply with
+      volatility — the ES winner ran 6.6 points in 2023 and 14.8 in 2026. The
+      <b>ranking</b> across the clock is stable; the level is a function of the vol regime.</dd></div>
+    <div class="def"><dt>Not a strategy</dt><dd>There is no stop, no target, no position
+      sizing, no commission and no slippage in any of this. It is a measurement of where
+      the market moves, which is the input to a strategy, not a strategy.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <p>Data: Databento <code>GLBX.MDP3</code>, <code>ohlcv-1m</code>, volume-rolled
+  front-month continuous contracts (<code>ES.v.0</code>, <code>NQ.v.0</code>),
+  22 Aug 2022 – 21 Aug 2026. Sweep kernel verified against an independently written
+  brute-force implementation across 120 random windows × 60 real sessions, plus 15
+  hand-computed unit tests.</p>
+  <p>Reproduce with <code>python scripts/run_orb_sweep.py</code> and
+  <code>python scripts/orb_validate.py</code>.</p>
+</footer>
+</div>
+
+<script>
+const DATA = /*__ORB_DATA__*/null;
+
+/* ---------- theme-aware helpers ---------- */
+const RAMP = ['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5',
+              '#2a78d6','#256abf','#1c5cab','#184f95','#104281','#0d366b'];
+const RGB = RAMP.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+
+function isDark(){
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function ramp(t){
+  t = Math.max(0, Math.min(1, t));
+  const arr = isDark() ? RGB.slice().reverse() : RGB;
+  const x = t*(arr.length-1), i = Math.min(arr.length-2, Math.floor(x)), f = x-i;
+  const a = arr[i], b = arr[i+1];
+  return `rgb(${Math.round(a[0]+(b[0]-a[0])*f)},${Math.round(a[1]+(b[1]-a[1])*f)},${Math.round(a[2]+(b[2]-a[2])*f)})`;
+}
+/* Most windows sit in a narrow band well below the peak, so a straight linear
+   ramp renders the whole map as one saturated blue. GAMMA>1 pushes the bulk
+   toward the light end so the peak separates; the colour bar carries real value
+   ticks at their true (non-linear) positions so nothing is misread. */
+const GAMMA = 1.7;
+const tOf = (v, vmax) => Math.pow(Math.max(0, v)/vmax, GAMMA);
+function cssv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+/* a label that has to sit on top of plotted marks gets its own chip, so it stays
+   legible wherever the series happens to run */
+function chip(g, text, x, y, color){
+  g.font = `600 10px ${MONO}`; g.textAlign = 'left';
+  const w = g.measureText(text).width;
+  g.fillStyle = cssv('--surface'); g.globalAlpha = .88;
+  g.fillRect(x-3, y-9, w+6, 13);
+  g.globalAlpha = 1; g.fillStyle = color; g.fillText(text, x, y);
+}
+function fmt(v, nd){ return v==null || !isFinite(v) ? '—' : v.toFixed(nd==null?2:nd); }
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+let INST = 'ES', METRIC = 'pts';
+const D = () => DATA.instruments[INST];
+const unit = () => METRIC === 'pts' ? 'points' : 'R';
+const grid = () => METRIC === 'pts' ? D().gridPts : D().gridR;
+
+/* ---------- canvas plumbing ---------- */
+function prep(cv, cssH){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || cv.parentElement.clientWidth;
+  cv.style.height = cssH + 'px';
+  cv.width = Math.round(w*dpr); cv.height = Math.round(cssH*dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,cssH);
+  return {g, w, h: cssH};
+}
+
+/* ---------- main figure: marginal line + heat map, shared x ---------- */
+const PAD = {l:52, r:14, t:8, b:44};
+const MARG_H = 104, GAP = 10;
+const NLEN = 29, SLOTS = 1380;
+const OPEN_SLOT = 930;                 // 09:30 ET
+
+function drawMain(){
+  const cv = document.getElementById('cv-main');
+  const rows = grid();
+  const marg = METRIC === 'pts' ? D().byStart.pts : D().byStart.r;
+
+  let vmax = 0;
+  for (const row of rows) for (const v of row) if (v != null && v > vmax) vmax = v;
+  let mmax = 0;
+  for (const v of marg) if (v != null && v > mmax) mmax = v;
+
+  const heatH = NLEN*7;
+  const H = PAD.t + MARG_H + GAP + heatH + PAD.b;
+  cv.parentElement.style.setProperty('--h', H+'px');
+  const {g,w} = prep(cv, H);
+  const pw = w - PAD.l - PAD.r;
+  const x = s => PAD.l + (s+0.5)*pw/SLOTS;
+  const ink = cssv('--ink'), ink2 = cssv('--ink-2'), ink3 = cssv('--ink-3');
+  const line = cssv('--line-soft'), flag = cssv('--flag'), acc = cssv('--accent');
+
+  /* --- marginal area --- */
+  const my0 = PAD.t + MARG_H, my = v => my0 - (v/mmax)*(MARG_H-6);
+  g.beginPath();
+  g.moveTo(x(0), my0);
+  for (let s=0;s<SLOTS;s++) if (marg[s]!=null) g.lineTo(x(s), my(marg[s]));
+  g.lineTo(x(SLOTS-1), my0); g.closePath();
+  g.fillStyle = isDark() ? 'rgba(57,135,229,.20)' : 'rgba(42,120,214,.13)';
+  g.fill();
+  g.beginPath();
+  let started = false;
+  for (let s=0;s<SLOTS;s++){ if (marg[s]==null) continue;
+    started ? g.lineTo(x(s),my(marg[s])) : (g.moveTo(x(s),my(marg[s])), started=true); }
+  g.strokeStyle = acc; g.lineWidth = 2; g.lineJoin='round'; g.stroke();
+
+  g.strokeStyle = line; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(PAD.l, my0+.5); g.lineTo(w-PAD.r, my0+.5); g.stroke();
+
+  g.fillStyle = ink3; g.font = `500 10px ${MONO}`; g.textAlign='right';
+  g.fillText(fmt(mmax,1), PAD.l-8, my(mmax)+4);
+  g.fillText('0', PAD.l-8, my0+4);
+  g.save(); g.translate(13, PAD.t+MARG_H/2); g.rotate(-Math.PI/2);
+  g.textAlign='center'; g.fillStyle=ink2; g.font=`500 10px ${MONO}`;
+  g.fillText('avg run ('+unit()+')', 0, 0); g.restore();
+
+  /* --- heat map --- */
+  const hy0 = PAD.t + MARG_H + GAP;
+  const cw = pw/SLOTS, ch = heatH/NLEN;
+  for (let li=0; li<NLEN; li++){
+    const row = rows[li];
+    const yy = hy0 + (NLEN-1-li)*ch;          // length 2 at the bottom
+    for (let s=0; s<SLOTS; s++){
+      const v = row[s];
+      if (v == null) continue;
+      g.fillStyle = ramp(tOf(v, vmax));
+      g.fillRect(PAD.l + s*cw, yy, Math.ceil(cw)+.5, Math.ceil(ch));
+    }
+  }
+
+  /* hour grid + labels */
+  g.font = `500 10px ${MONO}`; g.textAlign='center';
+  for (let s=0; s<SLOTS; s+=60){
+    const hr = DATA.slotLabels[s].slice(0,2);
+    g.strokeStyle = isDark() ? 'rgba(255,255,255,.10)' : 'rgba(12,17,22,.09)';
+    g.beginPath(); g.moveTo(Math.round(x(s))+.5, hy0); g.lineTo(Math.round(x(s))+.5, hy0+heatH); g.stroke();
+    g.fillStyle = ink3;
+    g.fillText(hr, x(s), hy0+heatH+15);
+  }
+  /* 09:30 marker across both panels */
+  g.strokeStyle = flag; g.lineWidth = 1.5; g.setLineDash([3,3]);
+  g.beginPath(); g.moveTo(Math.round(x(OPEN_SLOT))+.5, PAD.t);
+  g.lineTo(Math.round(x(OPEN_SLOT))+.5, hy0+heatH); g.stroke();
+  g.setLineDash([]);
+  chip(g, '09:30 open', x(OPEN_SLOT)+6, PAD.t+10, flag);
+
+  /* y labels */
+  g.fillStyle = ink3; g.font = `500 10px ${MONO}`; g.textAlign='right';
+  for (const L of [2,10,20,30]){
+    const yy = hy0 + (NLEN-1-(L-2))*ch + ch/2 + 3;
+    g.fillText(L+'m', PAD.l-8, yy);
+  }
+  g.save(); g.translate(13, hy0+heatH/2); g.rotate(-Math.PI/2);
+  g.textAlign='center'; g.fillStyle=ink2;
+  g.fillText('range length', 0, 0); g.restore();
+  g.textAlign='center'; g.fillStyle=ink2;
+  g.fillText('start minute of the CME session (ET hour)', PAD.l+pw/2, hy0+heatH+34);
+
+  cv._hit = {x0:PAD.l, y0:hy0, cw, ch, heatH, pw, vmax};
+  drawColourBar(vmax);
+  document.getElementById('fig1-title').textContent =
+    `${INST} — average run after the breakout, by opening-range window`;
+  document.getElementById('fig1-sub').textContent =
+    `${D().sessions.toLocaleString()} sessions · ${D().combos.toLocaleString()} windows · colour scale is gamma-compressed so the peak separates — the bar below carries true value ticks`;
+  document.getElementById('fig1-cap').textContent = METRIC === 'pts'
+    ? `The dark stripe is the 09:00 ET hour. Runs collapse toward the 16:59 session close and are smallest overnight. Range length (vertical) does almost nothing: the ${INST} average moves only from ${fmt(D().byLen.pts[0],2)} to ${fmt(D().byLen.pts[28],2)} points as the range grows from 2 to 30 minutes.`
+    : `Measured against its own range width, the picture inverts: tiny 2-minute ranges in the quiet overnight hours produce the largest multiples (up to ${fmt(vmax,1)}R), because the range is nearly nothing. Those are big multiples of a very small number — see the points view for absolute size.`;
+}
+
+/* Colour bar: the gradient is drawn evenly, and the value ticks are placed at
+   their true positions under the GAMMA transform, so the non-linear scale is
+   legible rather than hidden. */
+function drawColourBar(vmax){
+  const cv = document.getElementById('cv-cbar');
+  const {g,w} = prep(cv, 38);
+  const L = PAD.l, R = 132, bw = w-L-R, bh = 10;
+  for (let i=0;i<bw;i++){ g.fillStyle = ramp(i/(bw-1)); g.fillRect(L+i, 4, 1.4, bh); }
+  g.strokeStyle = cssv('--line'); g.lineWidth = 1;
+  g.strokeRect(L+.5, 4.5, bw-1, bh-1);
+
+  const nd = METRIC==='pts' ? (vmax>20?0:1) : 1;
+  const ticks = [];
+  for (let k=0;k<=5;k++) ticks.push(vmax*k/5);
+  g.font = `500 10px ${MONO}`; g.textAlign='center';
+  for (const t of ticks){
+    const x = L + tOf(t, vmax)*bw;
+    g.strokeStyle = cssv('--ink-3'); g.beginPath();
+    g.moveTo(Math.round(x)+.5, 4+bh); g.lineTo(Math.round(x)+.5, 4+bh+4); g.stroke();
+    g.fillStyle = cssv('--ink-2');
+    g.fillText(fmt(t, nd), x, 4+bh+15);
+  }
+  g.textAlign='left'; g.fillStyle = cssv('--ink-3');
+  g.fillText('avg run ('+unit()+')', L+bw+10, 4+bh+2);
+}
+
+/* ---------- zoom heat map ---------- */
+const Z0 = 870, Z1 = 1020;               // 08:30 -> 11:00 ET
+function drawZoom(){
+  const cv = document.getElementById('cv-zoom');
+  const rows = grid();
+  /* scaled to this window's own min/max -- the open is uniformly near the top of
+     the global scale, so reusing it would flatten exactly the structure this
+     panel exists to show. */
+  let vmin = Infinity, vmax = 0;
+  for (const row of rows) for (let s=Z0;s<Z1;s++){
+    const v = row[s]; if (v==null) continue;
+    if (v>vmax) vmax=v; if (v<vmin) vmin=v;
+  }
+  const span = (vmax-vmin) || 1;
+
+  const n = Z1-Z0, heatH = NLEN*8;
+  const H = PAD.t + heatH + PAD.b;
+  const {g,w} = prep(cv, H);
+  const pw = w - PAD.l - PAD.r, cw = pw/n, ch = heatH/NLEN;
+  const ink2 = cssv('--ink-2'), ink3 = cssv('--ink-3'), flag = cssv('--flag');
+
+  for (let li=0; li<NLEN; li++){
+    const row = rows[li], yy = PAD.t + (NLEN-1-li)*ch;
+    for (let s=Z0; s<Z1; s++){
+      const v = row[s]; if (v==null) continue;
+      g.fillStyle = ramp((v-vmin)/span);
+      g.fillRect(PAD.l + (s-Z0)*cw, yy, Math.ceil(cw)+.5, Math.ceil(ch));
+    }
+  }
+  g.font = `500 10px ${MONO}`; g.textAlign='center'; g.fillStyle = ink3;
+  for (let s=Z0; s<Z1; s+=15){
+    const xx = PAD.l + (s-Z0+0.5)*cw;
+    g.fillText(DATA.slotLabels[s], xx, PAD.t+heatH+15);
+  }
+  const xo = PAD.l + (OPEN_SLOT-Z0+0.5)*cw;
+  g.strokeStyle = flag; g.lineWidth=1.5; g.setLineDash([3,3]);
+  g.beginPath(); g.moveTo(Math.round(xo)+.5, PAD.t); g.lineTo(Math.round(xo)+.5, PAD.t+heatH); g.stroke();
+  g.setLineDash([]);
+  g.textAlign='right'; g.fillStyle=ink3;
+  for (const L of [2,10,20,30]) g.fillText(L+'m', PAD.l-8, PAD.t+(NLEN-1-(L-2))*ch+ch/2+3);
+  g.save(); g.translate(13, PAD.t+heatH/2); g.rotate(-Math.PI/2);
+  g.textAlign='center'; g.fillStyle=ink2; g.fillText('range length', 0, 0); g.restore();
+
+  cv._hit = {x0:PAD.l, y0:PAD.t, cw, ch, heatH, s0:Z0, n};
+}
+
+/* ---------- average run by the minute the range ENDS ---------- */
+function drawEnd(){
+  const cv = document.getElementById('cv-end');
+  const d = D();
+  const ser = METRIC === 'pts' ? d.byEnd.pts : d.byEnd.r;
+  const H = 236;
+  const {g,w} = prep(cv, H);
+  const pw = w - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+  const x = s => PAD.l + (s+0.5)*pw/SLOTS;
+  let mx = 0; for (const v of ser) if (v != null && v > mx) mx = v;
+  const y = v => PAD.t + ph - (v/mx)*ph;
+  const ink2 = cssv('--ink-2'), ink3 = cssv('--ink-3'), flag = cssv('--flag'), acc = cssv('--accent');
+
+  g.strokeStyle = cssv('--line-soft'); g.lineWidth = 1;
+  for (let k=0;k<=4;k++){
+    const yy = Math.round(PAD.t + ph*k/4)+.5;
+    g.beginPath(); g.moveTo(PAD.l, yy); g.lineTo(w-PAD.r, yy); g.stroke();
+    g.fillStyle = ink3; g.font = `500 10px ${MONO}`; g.textAlign='right';
+    g.fillText(fmt(mx*(1-k/4), METRIC==='pts'&&mx>20?0:1), PAD.l-8, yy+3.5);
+  }
+  g.beginPath();
+  let st = false;
+  for (let s=0;s<SLOTS;s++){ const v = ser[s]; if (v==null) continue;
+    st ? g.lineTo(x(s), y(v)) : (g.moveTo(x(s), y(v)), st = true); }
+  g.strokeStyle = acc; g.lineWidth = 2; g.lineJoin='round'; g.stroke();
+
+  g.strokeStyle = flag; g.lineWidth = 1.5; g.setLineDash([3,3]);
+  g.beginPath(); g.moveTo(Math.round(x(OPEN_SLOT))+.5, PAD.t);
+  g.lineTo(Math.round(x(OPEN_SLOT))+.5, PAD.t+ph); g.stroke(); g.setLineDash([]);
+  chip(g, '09:30 open', x(OPEN_SLOT)+6, PAD.t+ph-6, flag);
+
+  g.font = `500 10px ${MONO}`; g.textAlign='center'; g.fillStyle = ink3;
+  for (let s=0; s<SLOTS; s+=60) g.fillText(DATA.slotLabels[s].slice(0,2), x(s), PAD.t+ph+15);
+  g.fillStyle = ink2;
+  g.fillText('minute the opening range closes (ET hour)', PAD.l+pw/2, PAD.t+ph+34);
+  g.save(); g.translate(13, PAD.t+ph/2); g.rotate(-Math.PI/2);
+  g.textAlign='center'; g.fillStyle=ink2; g.fillText('avg run ('+unit()+')', 0, 0); g.restore();
+
+  cv._end = {ser, x0:PAD.l, pw, mx};
+  document.getElementById('fig2-title').textContent =
+    `${INST} — average run by the minute the range ends`;
+  document.getElementById('fig2-cap').textContent =
+    `Peak at ${d.bestEnd.et} ET (${fmt(d.bestEnd.pts,2)} points). The same curve drawn against the ` +
+    `range's start minute is visibly blurrier, because a window starting at 09:20 behaves ` +
+    `completely differently depending on whether it is 5 or 25 minutes long — and what ` +
+    `separates those two is where they finish.`;
+}
+
+function bindEnd(){
+  const cv = document.getElementById('cv-end'), tip = document.getElementById('tip-end');
+  cv.addEventListener('pointermove', e=>{
+    const h = cv._end; if (!h) return;
+    const r = cv.getBoundingClientRect();
+    const s = Math.round((e.clientX - r.left - h.x0)/h.pw*SLOTS - 0.5);
+    if (s < 0 || s >= SLOTS || h.ser[s] == null){ tip.style.opacity = 0; return; }
+    tip.innerHTML = `<div class="tw">ends ${DATA.slotLabels[s]} ET</div>` +
+                    `<div class="tv">${fmt(h.ser[s],2)} ${unit()}</div>`;
+    tip.style.opacity = 1;
+    const box = cv.parentElement.getBoundingClientRect();
+    let lx = e.clientX - box.left + 14;
+    if (lx + tip.offsetWidth > box.width - 8) lx = e.clientX - box.left - tip.offsetWidth - 12;
+    tip.style.left = lx+'px'; tip.style.top = (e.clientY - box.top + 14)+'px';
+  });
+  cv.addEventListener('pointerleave', ()=>{ tip.style.opacity = 0; });
+}
+
+/* ---------- heat map hover ---------- */
+function bindHeat(cvId, tipId, slot0){
+  const cv = document.getElementById(cvId), tip = document.getElementById(tipId);
+  function move(e){
+    const hit = cv._hit; if (!hit) return;
+    const r = cv.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const s = (slot0 == null ? 0 : slot0) + Math.floor((px - hit.x0)/hit.cw);
+    const li = NLEN-1-Math.floor((py - hit.y0)/hit.ch);
+    const inX = px >= hit.x0 && px < hit.x0 + hit.cw*(hit.n || SLOTS);
+    const inY = py >= hit.y0 && py < hit.y0 + hit.heatH;
+    if (!inX || !inY || li<0 || li>=NLEN || s<0 || s>=SLOTS){ tip.style.opacity=0; return; }
+    const v = grid()[li][s];
+    if (v == null){ tip.style.opacity = 0; return; }
+    const L = li+2, endSlot = (s+L) % SLOTS;
+    tip.innerHTML =
+      `<div class="tw">${DATA.slotLabels[s]} – ${DATA.slotLabels[endSlot]} ET</div>` +
+      `<div class="td">${L}-minute range</div>` +
+      `<div class="tv">${fmt(v, METRIC==='pts'?2:2)} ${unit()}</div>`;
+    tip.style.opacity = 1;
+    const box = cv.parentElement.getBoundingClientRect();
+    let lx = e.clientX - box.left + 14, ly = e.clientY - box.top + 14;
+    if (lx + tip.offsetWidth > box.width - 8) lx = e.clientX - box.left - tip.offsetWidth - 12;
+    tip.style.left = lx+'px'; tip.style.top = ly+'px';
+  }
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerleave', ()=>{ tip.style.opacity = 0; });
+}
+
+/* ---------- paired bootstrap chart ---------- */
+function drawBoot(){
+  const cv = document.getElementById('cv-boot');
+  const rows = D().paired.filter(p=>!p.is_base);
+  const H = 40 + rows.length*38;
+  const {g,w} = prep(cv, H);
+  /* the verdict text lives in its own right-hand gutter; drawing it after the
+     whisker made it collide with the zero line on the near-tied rows. */
+  const L = 118, RLAB = 112, R = 18 + RLAB, pw = w-L-R;
+  let lo = 0, hi = 0;
+  for (const p of rows){ lo = Math.min(lo, p.lo); hi = Math.max(hi, p.hi); }
+  const padv = (hi-lo)*0.10 || 1; lo -= padv; hi += padv;
+  const x = v => L + (v-lo)/(hi-lo)*pw;
+  const ink = cssv('--ink'), ink2 = cssv('--ink-2'), ink3 = cssv('--ink-3');
+  const acc = cssv('--accent'), flag = cssv('--flag'), line = cssv('--line');
+
+  g.strokeStyle = flag; g.lineWidth = 1.5; g.setLineDash([4,4]);
+  g.beginPath(); g.moveTo(Math.round(x(0))+.5, 8); g.lineTo(Math.round(x(0))+.5, H-24); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = flag; g.font = `600 10px ${MONO}`; g.textAlign='center';
+  g.fillText('winner', x(0), H-8);
+
+  rows.forEach((p,i)=>{
+    const y = 22 + i*38;
+    g.strokeStyle = p.sig ? acc : ink3; g.lineWidth = 2; g.lineCap='round';
+    g.beginPath(); g.moveTo(x(p.lo), y); g.lineTo(x(p.hi), y); g.stroke();
+    g.strokeStyle = cssv('--surface'); g.lineWidth = 2;
+    g.beginPath(); g.arc(x(p.diff), y, 5, 0, 7); g.fillStyle = p.sig ? acc : ink3;
+    g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = `500 11px ${MONO}`; g.textAlign='right';
+    g.fillText(p.label, L-14, y+4);
+    g.fillStyle = ink2; g.font = `400 10px ${MONO}`; g.textAlign='left';
+    g.fillText(`${p.diff>0?'+':''}${fmt(p.diff,1)}  ${p.sig?'worse':'tied'}`, w-R+12, y+4);
+  });
+  g.strokeStyle = line; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(L, H-24.5); g.lineTo(w-R, H-24.5); g.stroke();
+  g.fillStyle = ink3; g.font = `500 10px ${MONO}`; g.textAlign='center';
+  for (const t of [lo, (lo+hi)/2, hi]) g.fillText(fmt(t,0), x(t), H-10);
+}
+
+/* ---------- HTML sections ---------- */
+function renderAnswers(){
+  const el = document.getElementById('answer-cards');
+  el.innerHTML = Object.values(DATA.instruments).map(d=>{
+    const b = d.best, s = d.spec;
+    const dollars = b.pts * s.point_value, micro = b.pts * s.micro_value;
+    return `<div class="card">
+      <span class="tag"><i></i>${d.root} — biggest average run</span>
+      <div class="win">${b.window}<span class="len"> · ${b.len} min</span></div>
+      <div class="bigfig"><span class="v">${fmt(b.pts,2)}</span>
+        <span class="u">index points, average run</span></div>
+      <dl>
+        <dt>Range width</dt><dd>${fmt(b.rng,2)} pts</dd>
+        <dt>Run in R</dt><dd>${fmt(b.r,2)}×</dd>
+        <dt>Run as % of price</dt><dd>${fmt(b.pct,3)}%</dd>
+        <dt>Best closing minute</dt><dd>${d.bestEnd.et} ET</dd>
+        <dt>Sessions counted</dt><dd>${b.n.toLocaleString()}</dd>
+        <dt>Per contract</dt><dd>$${Math.round(dollars).toLocaleString()} · ${s.micro} $${Math.round(micro)}</dd>
+      </dl></div>`;
+  }).join('');
+}
+
+function extremes(ser){
+  let hi = {v:-Infinity, s:0}, lo = {v:Infinity, s:0};
+  ser.forEach((v,s)=>{ if (v==null) return;
+    if (v > hi.v) hi = {v,s}; if (v < lo.v) lo = {v,s}; });
+  return {hi, lo};
+}
+
+function renderTiles(){
+  const es = DATA.instruments.ES, nq = DATA.instruments.NQ;
+  const e = extremes(es.byStart.pts);
+  document.getElementById('tiles').innerHTML = [
+    [`${(es.combos*2).toLocaleString()}`, 'windows evaluated across the two instruments — every start minute × every length from 2 to 30 min'],
+    [`${es.sessions.toLocaleString()}`, 'CME sessions per instrument, 22 Aug 2022 – 21 Aug 2026'],
+    [`${fmt(es.byLen.pts[28]-es.byLen.pts[0],2)} pts`, 'total effect of growing the ES range from 2 minutes to 30 — range length barely matters'],
+    [`${fmt(e.hi.v/e.lo.v,0)}×`, `bigger runs from an ES range starting at ${DATA.slotLabels[e.hi.s]} ET than one starting at ${DATA.slotLabels[e.lo.s]} ET — the clock is the whole story`],
+  ].map(([v,k])=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+
+  document.getElementById('tiles2').innerHTML = [
+    [`${es.top100hours['9']||0}/100`, 'of the best ES windows start in the 09:00 ET hour — the leaderboard is not scattered across the clock'],
+    [`${nq.top100hours['9']||0}/100`, 'same for NQ, with the remaining 6 starting in the 08:00 hour'],
+    ['0.87', 'rank correlation of all 39,556 ES window scores between the first and second halves of the sample'],
+    [`${es.top100len[0]}–${es.top100len[1]} min`, `range lengths represented in the ES top 100 (median ${es.top100len[2]}) — no single length owns the leaderboard`],
+  ].map(([v,k])=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+}
+
+function renderTables(){
+  const d = D();
+  document.querySelector('#tbl-periods tbody').innerHTML = d.periods.map(p=>`
+    <tr><td>${p.label}</td><td>${p.best}</td><td>${p.len}m</td>
+    <td>${fmt(p.pts,2)}</td><td>${p.rank ? p.rank.toLocaleString()+' / '+p.n.toLocaleString() : '—'}</td>
+    <td>${p.pct!=null ? 'top '+fmt(p.pct,2)+'%' : '—'}</td></tr>`).join('');
+
+  document.querySelector('#tbl-boot tbody').innerHTML = d.paired.map(p=>`
+    <tr class="${p.is_base?'hi':''}"><td>${p.label}</td><td>${fmt(p.mean,2)}</td>
+    <td>${fmt(p.median,2)}</td><td>${p.is_base?'—':(p.diff>0?'+':'')+fmt(p.diff,2)}</td>
+    <td class="dim">${p.is_base?'—':`[${fmt(p.lo,2)}, ${fmt(p.hi,2)}]`}</td>
+    <td>${p.is_base?'the winner':(p.sig?'significantly worse':'indistinguishable')}</td></tr>`).join('');
+
+  document.getElementById('lead-head').innerHTML =
+    ['Window','Len','Avg run','95% interval','Median','p90','R','Range',...d.years]
+    .map(h=>`<th>${h}</th>`).join('');
+  document.querySelector('#tbl-lead tbody').innerHTML = d.leaders.map((L,i)=>`
+    <tr class="${i===0?'hi':''}"><td>${L.window}</td><td>${L.len}m</td>
+    <td>${fmt(L.mean,2)}</td><td class="dim">[${fmt(L.lo,1)}, ${fmt(L.hi,1)}]</td>
+    <td>${fmt(L.median,2)}</td><td>${fmt(L.p90,1)}</td><td>${fmt(L.r,2)}</td>
+    <td class="dim">${fmt(L.rng,2)}</td>
+    ${d.years.map(y=>`<td>${fmt(L.years[y],1)}</td>`).join('')}</tr>`).join('');
+}
+
+function renderDrivers(){
+  const d = D();
+  const pc = v => (v*100).toFixed(1) + '%';
+  document.getElementById('tiles-drivers').innerHTML = [
+    [pc(d.drivers.end), `of the variance in average run across all ${d.combos.toLocaleString()} ${d.root} windows is explained by <b>the minute the range ends</b>`],
+    [pc(d.drivers.start), 'explained by the minute the range <b>starts</b>'],
+    [pc(d.drivers.length), 'explained by the <b>length</b> of the range — effectively nothing'],
+    [`${d.bestEnd.et} ET`, `the best minute for the range to close on ${d.root}, averaging ${fmt(d.bestEnd.pts,2)} points`],
+  ].map(([v,k])=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+  document.getElementById('ee-nq').textContent = DATA.instruments.NQ.bestEnd.et;
+}
+
+/* ---------- wiring ---------- */
+function redrawAll(){ drawMain(); drawZoom(); drawEnd(); drawBoot(); }
+function refresh(){ redrawAll(); renderTables(); renderDrivers(); }
+
+function seg(id, cb){
+  document.getElementById(id).addEventListener('click', e=>{
+    const b = e.target.closest('button'); if (!b) return;
+    [...e.currentTarget.querySelectorAll('button')]
+      .forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    cb(b.dataset.v);
+  });
+}
+seg('seg-inst', v=>{ INST = v; refresh(); });
+seg('seg-metric', v=>{ METRIC = v; refresh(); });
+
+document.getElementById('m-sess').textContent = DATA.instruments.ES.sessions.toLocaleString();
+document.getElementById('m-span').textContent =
+  DATA.instruments.ES.start + ' → ' + DATA.instruments.ES.end;
+document.getElementById('m-combos').textContent = DATA.instruments.ES.combos.toLocaleString();
+
+renderAnswers(); renderTiles(); refresh();
+bindHeat('cv-main','tip-main', null);
+bindHeat('cv-zoom','tip-zoom', Z0);
+bindEnd();
+
+let rt;
+new ResizeObserver(()=>{ clearTimeout(rt); rt = setTimeout(redrawAll, 90); })
+  .observe(document.querySelector('.wrap'));
+if (window.matchMedia){
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  (mq.addEventListener ? mq.addEventListener.bind(mq,'change') : mq.addListener.bind(mq))(redrawAll);
+}
+new MutationObserver(redrawAll).observe(document.documentElement,
+  {attributes:true, attributeFilter:['data-theme']});
+</script>
